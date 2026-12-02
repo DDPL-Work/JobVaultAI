@@ -1,12 +1,12 @@
 import { shotSvg, DEMO_ITEMS } from "../screenshots/screenshotData";
 
 export const VAULTS = [
-  "India · Fresher",
-  "India · Junior",
-  "India · Mid-level",
-  "India · Senior",
-  "Global",
-  "Remote",
+  "Early Career Access Vault",
+  "Management Access Vault",
+  "Leadership Access Vault",
+  "Executive Access Vault",
+  "Remote Access Vault",
+  "UAE & Global Access Vault",
 ];
 
 export const SOURCES = [
@@ -28,29 +28,33 @@ export const SOURCE_COLORS = {
 
 /**
  * Returns the client-standard vault prefix according to specification:
- * C-: Early Career (0–2 yrs, Freshers)
- * M-: Management (2–10 yrs, Junior & Mid-level)
- * L-: Leadership (10–15 yrs, Senior)
- * E-: Executive (15+ yrs, CXO, VP)
- * R-: Remote (Remote, Anywhere)
- * G-: UAE & Global (International)
+ * R-: Remote (Remote Access Vault — top priority)
+ * G-: UAE & Global (UAE & Global Access Vault)
+ * E-: Executive (15+ yrs — Executive Access Vault)
+ * L-: Leadership (10–15 yrs — Leadership Access Vault)
+ * M-: Management (5–10 yrs — Management Access Vault)
+ * C-: Early Career (0–5 yrs — Early Career Access Vault)
  */
 export function getVaultPrefix(vault = "") {
   const v = (vault || "").toLowerCase();
   if (v.includes("remote")) return "R";
   if (v.includes("global") || v.includes("uae")) return "G";
-  if (v.includes("senior") || v.includes("leadership")) return "L";
-  if (v.includes("executive") || v.includes("cxo") || v.includes("director")) return "E";
-  if (v.includes("junior") || v.includes("mid-level") || v.includes("management")) return "M";
-  if (v.includes("fresher") || v.includes("early career") || v.includes("intern")) return "C";
+  if (v.includes("executive") || v.includes("cxo") || v.includes("vp") || v.includes("director")) return "E";
+  if (v.includes("leadership") || v.includes("senior")) return "L";
+  if (v.includes("management") || v.includes("mid-level") || v.includes("junior")) return "M";
+  if (v.includes("early career") || v.includes("fresher") || v.includes("intern")) return "C";
   return "C";
 }
 
 /**
  * Generates a client-standard formatted Job ID: [Prefix]-[DDMMYY]-[NN]
- * e.g., C-161126-01, R-191126-01, M-211126-02
+ * e.g., C-161126-01, R-191126-01, M-211126-02, E-241126-01
  */
-export function formatClientJobId(vault = "India · Fresher", dateInput = new Date(), sequence = 1) {
+export function formatClientJobId(
+  vault = "Early Career Access Vault",
+  dateInput = new Date(),
+  sequence = 1
+) {
   const prefix = getVaultPrefix(vault);
   let d = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (isNaN(d.getTime())) d = new Date();
@@ -65,11 +69,13 @@ export function formatClientJobId(vault = "India · Fresher", dateInput = new Da
 
 /**
  * Cross-Vault Dual-Routing Engine:
- * When a job is marked as Remote, it is routed to "Remote" AND placed into the matching experience tier.
- * Returns an array of vault names: e.g. ["Remote", "India · Fresher"] or ["India · Junior"]
+ * - Remote + USD/International -> ["Remote Access Vault", "UAE & Global Access Vault"]
+ * - Remote + Domestic -> ["Remote Access Vault", <Experience Tier Vault>]
+ * - Non-Remote International -> ["UAE & Global Access Vault"]
+ * - Non-Remote Domestic -> [<Experience Tier Vault>] (0-5, 5-10, 10-15, 15+)
  */
 export function getJobVaults(job) {
-  if (!job) return ["India · Fresher"];
+  if (!job) return ["Early Career Access Vault"];
   if (Array.isArray(job.vaults) && job.vaults.length > 0) {
     return job.vaults;
   }
@@ -78,6 +84,7 @@ export function getJobVaults(job) {
   const mode = (job.work_mode || "").toLowerCase();
   const loc = (job.location || "").toLowerCase();
   const exp = (job.experience || "").toLowerCase();
+  const salary = (job.salary || "").toLowerCase();
   const expMin = job.exp_min != null && job.exp_min !== "" ? Number(job.exp_min) : null;
   const country = (job.country || "").toLowerCase();
 
@@ -85,69 +92,85 @@ export function getJobVaults(job) {
     v.includes("remote") ||
     mode.includes("remote") ||
     loc.includes("remote") ||
-    loc.includes("wfh");
+    loc.includes("wfh") ||
+    loc.includes("work from home");
 
-  const isGlobal =
-    (v.includes("global") ||
-      v.includes("uae") ||
-      loc.includes("dubai") ||
-      loc.includes("uae") ||
-      (country && country !== "india")) &&
-    !isRemote;
+  const hasForeignCurrency =
+    salary.includes("$") ||
+    salary.includes("usd") ||
+    salary.includes("aed") ||
+    salary.includes("eur") ||
+    salary.includes("gbp");
 
-  if (isGlobal) {
-    return ["Global"];
+  const isInternational =
+    v.includes("global") ||
+    v.includes("uae") ||
+    loc.includes("dubai") ||
+    loc.includes("uae") ||
+    hasForeignCurrency ||
+    (country && country !== "india");
+
+  if (isRemote && isInternational) {
+    return ["Remote Access Vault", "UAE & Global Access Vault"];
   }
 
-  // Determine experience tier
-  let expTier = "India · Fresher";
+  if (isInternational && !isRemote) {
+    return ["UAE & Global Access Vault"];
+  }
+
+  // Determine standardized experience tier (0-5, 5-10, 10-15, 15+)
+  let expTier = "Early Career Access Vault";
   if (expMin != null && !isNaN(expMin)) {
-    if (expMin < 2) expTier = "India · Fresher";
-    else if (expMin < 5) expTier = "India · Junior";
-    else if (expMin < 10) expTier = "India · Mid-level";
-    else expTier = "India · Senior";
+    if (expMin < 5) expTier = "Early Career Access Vault";
+    else if (expMin < 10) expTier = "Management Access Vault";
+    else if (expMin < 15) expTier = "Leadership Access Vault";
+    else expTier = "Executive Access Vault";
   } else {
     if (
-      exp.includes("fresher") ||
-      exp.includes("0") ||
-      exp.includes("1 yr") ||
-      exp.includes("1–2") ||
-      exp.includes("intern")
+      exp.includes("15") ||
+      exp.includes("16") ||
+      exp.includes("18") ||
+      exp.includes("20") ||
+      v.includes("executive")
     ) {
-      expTier = "India · Fresher";
+      expTier = "Executive Access Vault";
     } else if (
-      exp.includes("2") ||
-      exp.includes("3") ||
-      exp.includes("4") ||
-      exp.includes("1-3")
+      exp.includes("10") ||
+      exp.includes("11") ||
+      exp.includes("12") ||
+      exp.includes("13") ||
+      exp.includes("14") ||
+      v.includes("leadership") ||
+      v.includes("senior")
     ) {
-      expTier = "India · Junior";
+      expTier = "Leadership Access Vault";
     } else if (
       exp.includes("5") ||
       exp.includes("6") ||
       exp.includes("7") ||
-      exp.includes("4–6")
-    ) {
-      expTier = "India · Mid-level";
-    } else if (
       exp.includes("8") ||
-      exp.includes("10") ||
-      exp.includes("12") ||
-      exp.includes("+")
+      exp.includes("9") ||
+      v.includes("management") ||
+      v.includes("mid-level")
     ) {
-      expTier = "India · Senior";
-    } else if (v.includes("senior") || v.includes("leadership")) {
-      expTier = "India · Senior";
-    } else if (v.includes("mid-level") || v.includes("management")) {
-      expTier = "India · Mid-level";
-    } else if (v.includes("junior")) {
-      expTier = "India · Junior";
+      expTier = "Management Access Vault";
+    } else if (
+      exp.includes("fresher") ||
+      exp.includes("0") ||
+      exp.includes("1") ||
+      exp.includes("2") ||
+      exp.includes("3") ||
+      exp.includes("4") ||
+      exp.includes("intern") ||
+      v.includes("early career") ||
+      v.includes("fresher")
+    ) {
+      expTier = "Early Career Access Vault";
     }
   }
 
   if (isRemote) {
-    // Cross-Vault Dual-Routing: Routes to Remote AND matching Experience Tier!
-    return ["Remote", expTier];
+    return ["Remote Access Vault", expTier];
   }
 
   return [job.vault || expTier];
@@ -155,31 +178,39 @@ export function getJobVaults(job) {
 
 /**
  * Computes Dual-Routing Matrix for rules testing:
- * If Remote, returns [remoteVault, matchedExperienceTier].
- * If international, returns [globalVault].
- * Otherwise, returns [matchedExperienceTier].
+ * - Remote + International -> [remoteVault, globalVault]
+ * - Remote + Domestic -> [remoteVault, matchedExperienceTier]
+ * - Non-Remote International -> [globalVault]
+ * - Otherwise -> [matchedExperienceTier]
  */
 export function computeDualVaults({
   country = "India",
   workMode = "Onsite",
   expMin = "0",
   tiers = [],
-  remoteVault = "Remote",
-  globalVault = "Global",
+  remoteVault = "Remote Access Vault",
+  globalVault = "UAE & Global Access Vault",
   homeCountry = "India",
 }) {
   const isRemote = (workMode || "").trim().toLowerCase() === "remote";
   const c = (country || "").trim().toLowerCase();
   const hc = (homeCountry || "").trim().toLowerCase();
-  const isGlobal = c && hc && c !== hc && !isRemote;
+  const isInternational = Boolean(c && hc && c !== hc);
 
-  if (isGlobal) {
-    return [globalVault || "Global"];
+  if (isRemote && isInternational) {
+    return [
+      remoteVault || "Remote Access Vault",
+      globalVault || "UAE & Global Access Vault",
+    ];
+  }
+
+  if (isInternational && !isRemote) {
+    return [globalVault || "UAE & Global Access Vault"];
   }
 
   // Calculate experience tier
   const numExp = parseFloat(expMin);
-  let matchedTier = tiers[0]?.name || "India · Fresher";
+  let matchedTier = tiers[0]?.name || "Early Career Access Vault";
 
   if (!isNaN(numExp) && tiers.length > 0) {
     for (let i = 0; i < tiers.length; i++) {
@@ -197,7 +228,7 @@ export function computeDualVaults({
 
   if (isRemote) {
     // Automated Dual-Routing Matrix: Remote (Work Mode) + Experience Tier
-    return [remoteVault || "Remote", matchedTier];
+    return [remoteVault || "Remote Access Vault", matchedTier];
   }
 
   return [matchedTier];

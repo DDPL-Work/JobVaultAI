@@ -92,9 +92,6 @@ export default function SheetColumns() {
       {/* Page Header */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div className="flex-1 min-w-[260px]">
-          <span className="text-[0.72rem] font-semibold text-[#5A6777] uppercase tracking-[0.08em] mb-1 block">
-            ADMIN
-          </span>
           <h1 className="font-['Bricolage_Grotesque',sans-serif] text-[1.65rem] font-bold text-[#15202C] tracking-[-0.01em] leading-tight m-0">
             Sheet columns
           </h1>

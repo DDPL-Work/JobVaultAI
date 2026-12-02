@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import jvAiLogo from "../../assets/jv-ai-logo.png";
 
 export default function RobotBrandLoader({ onComplete, duration = 3.2, mode = "entry" }) {
   const containerRef = useRef(null);
@@ -540,9 +541,11 @@ export default function RobotBrandLoader({ onComplete, duration = 3.2, mode = "e
         <div ref={brandRef} className="flex flex-col items-center mt-5 text-center">
           {/* Brand Logo & Name (Exact match to Login.jsx header) */}
           <div className="flex items-center gap-3">
-            <div className="w-[42px] h-[42px] rounded-[11px] bg-[#C68A1E] text-white flex items-center justify-center font-['Bricolage_Grotesque',sans-serif] font-bold text-[1.2rem] shadow-[0_4px_14px_rgba(198,138,30,0.35)] shrink-0">
-              JV
-            </div>
+            <img
+              src={jvAiLogo}
+              alt="JobVault AI"
+              className="w-[42px] h-[42px] rounded-full object-cover shadow-[0_4px_14px_rgba(198,138,30,0.35)] shrink-0"
+            />
             <span className="font-['Bricolage_Grotesque',sans-serif] font-bold text-[1.65rem] text-[#15202C] tracking-tight leading-none">
               JobVault AI
             </span>

@@ -1,13 +1,13 @@
-import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { toast } from "react-toastify";
 import { FiSun, FiMoon, FiX } from "react-icons/fi";
 import { LuPanelLeftClose, LuPanelLeftOpen } from "react-icons/lu";
 import { logoutUser } from "../../apis/thunks/authThunks";
-import { fetchHealthStatus } from "../../apis/thunks/dashboardThunks";
 import { getUser } from "../../apis/apiClient";
+import ProfileModal from "../../components/auth/ProfileModal";
+import jvAiLogo from "../../assets/jv-ai-logo.png";
 
 /**
  * Reusable NavItem Component with Collapsed Tooltip and Badge Support
@@ -141,9 +141,13 @@ function SidebarBrand({
         <div
           title="JobVault AI (Click to expand)"
           onClick={onToggleCollapse}
-          className="w-[32px] h-[32px] rounded-[7px] bg-[#9C6B12] text-white grid place-items-center font-['Bricolage_Grotesque',sans-serif] font-bold text-[0.95rem] shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+          className="w-[34px] h-[34px] rounded-full overflow-hidden ring-1 ring-[#E0A838]/40 shadow-sm cursor-pointer hover:opacity-90 transition-opacity shrink-0"
         >
-          JV
+          <img
+            src={jvAiLogo}
+            alt="JobVault AI"
+            className="w-full h-full object-cover"
+          />
         </div>
 
         {/* 1-Click Theme Toggle Button (React Icons) in Collapsed Mode */}
@@ -178,9 +182,11 @@ function SidebarBrand({
   return (
     <div className="flex items-center justify-between gap-2 px-1 pb-2 pt-0.5 border-b border-[#26333F]/80 shrink-0 select-none">
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-[32px] h-[32px] rounded-[7px] bg-[#9C6B12] text-white grid place-items-center font-['Bricolage_Grotesque',sans-serif] font-bold text-[0.95rem] shrink-0 shadow-xs">
-          JV
-        </div>
+        <img
+          src={jvAiLogo}
+          alt="JobVault AI"
+          className="w-[34px] h-[34px] rounded-full object-cover ring-1 ring-[#E0A838]/40 shrink-0 shadow-xs"
+        />
 
         <div className="min-w-0">
           <b className="font-['Bricolage_Grotesque',sans-serif] font-bold text-[1rem] max-[620px]:text-[0.92rem] text-white tracking-[-0.01em] leading-tight block whitespace-nowrap truncate">
@@ -254,79 +260,17 @@ function SidebarFooter({
     (hasIdentity(storedUser) ? storedUser : null) ||
     {};
   const currentEmail = currentUser.email || "admin@company.com";
-  const currentUsername = currentUser.username || currentUser.name || "Admin User";
+  const derivedFullName = `${currentUser.first_name || ""} ${currentUser.last_name || ""}`.trim();
+  const currentUsername =
+    derivedFullName || currentUser.username || currentUser.name || "Admin User";
   const currentRole = currentUser.role || "ADMIN";
   const initialChar = (currentUsername || currentEmail || "A").charAt(0).toUpperCase();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("profile"); // "profile" | "shortcuts"
-  const [popoverPos, setPopoverPos] = useState({ bottom: 20, left: 16, width: 220 });
-  const buttonRef = useRef(null);
-  const popoverRef = useRef(null);
   const navigate = useNavigate();
 
-  // Toggle popover and compute its fixed viewport coordinates (rendered via Portal)
   const handleToggle = () => {
-    if (!isOpen && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const maxAllowedWidth = Math.max(220, window.innerWidth - 24);
-      if (isCollapsed) {
-        const width = Math.min(272, maxAllowedWidth);
-        const left = Math.min(rect.right + 12, window.innerWidth - width - 12);
-        setPopoverPos({
-          bottom: Math.max(16, window.innerHeight - rect.bottom),
-          left: Math.max(12, left),
-          width,
-        });
-      } else {
-        const width = Math.min(Math.max(rect.width, 264), maxAllowedWidth);
-        const left = Math.min(rect.left, window.innerWidth - width - 12);
-        setPopoverPos({
-          bottom: Math.max(16, window.innerHeight - rect.top + 8),
-          left: Math.max(12, left),
-          width,
-        });
-      }
-    }
     setIsOpen((prev) => !prev);
-  };
-
-  // Close when clicking outside or pressing Escape
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (
-        isOpen &&
-        popoverRef.current &&
-        !popoverRef.current.contains(event.target) &&
-        buttonRef.current &&
-        !buttonRef.current.contains(event.target)
-      ) {
-        setIsOpen(false);
-      }
-    }
-    function handleKeyDown(event) {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
-
-  const handleCopyEmail = () => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(currentEmail).then(() => {
-        toast.success("Admin email copied to clipboard!");
-      });
-    } else {
-      toast.info(currentEmail);
-    }
   };
 
   const handleSignOut = async () => {
@@ -349,232 +293,32 @@ function SidebarFooter({
     navigate("/", { state: { fromSignOut: true }, replace: true });
   };
 
-  const popoverNode =
-    isOpen &&
-    createPortal(
-      <div
-        ref={popoverRef}
-        style={{
-          position: "fixed",
-          bottom: `${popoverPos.bottom}px`,
-          left: `${popoverPos.left}px`,
-          width: `${popoverPos.width}px`,
-          zIndex: 9999,
-        }}
-        className="bg-white border border-[#DCE1E8] rounded-[10px] shadow-[0_12px_36px_rgba(21,32,44,0.18),0_2px_8px_rgba(21,32,44,0.08)] p-3 flex flex-col gap-2.5 text-[#15202C] select-none"
-      >
-          {/* Popover Header: Avatar + User Info */}
-          <div className="flex items-center gap-2.5 pb-2.5 border-b border-[#E8ECF2]">
-            <div className="w-[38px] h-[38px] rounded-full bg-gradient-to-tr from-[#9C6B12] to-[#E0A838] text-white flex items-center justify-center font-bold text-[0.95rem] shadow-xs shrink-0">
-              {initialChar}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-[#15202C] text-[0.84rem] truncate">
-                  {currentUsername}
-                </span>
-                <span className="text-[0.6rem] font-bold bg-[#F5EAD3] text-[#9C6B12] border border-[#E5D2A8] rounded-full px-1.5 py-0.2 shrink-0">
-                  {currentRole}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                title="Click to copy email"
-                className="text-[0.72rem] text-[#5A6777] hover:text-[#15202C] truncate block mt-0.5 text-left transition-colors cursor-pointer"
-              >
-                {currentEmail}
-              </button>
-            </div>
-          </div>
-
-          {/* Interactive Navigation Tabs inside Popup */}
-          <div className="flex bg-[#F1F3F6] p-0.5 rounded-[6px] border border-[#DCE1E8] gap-0.5 text-[0.72rem] font-semibold">
-            <button
-              type="button"
-              onClick={() => setActiveTab("profile")}
-              className={`flex-1 py-1 rounded-[4px] text-center transition-colors cursor-pointer ${
-                activeTab === "profile"
-                  ? "bg-white text-[#15202C] shadow-xs font-bold"
-                  : "text-[#5A6777] hover:text-[#15202C]"
-              }`}
-            >
-              Account
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("shortcuts")}
-              className={`flex-1 py-1 rounded-[4px] text-center transition-colors cursor-pointer ${
-                activeTab === "shortcuts"
-                  ? "bg-white text-[#15202C] shadow-xs font-bold"
-                  : "text-[#5A6777] hover:text-[#15202C]"
-              }`}
-            >
-              Quick Links
-            </button>
-          </div>
-
-          {/* Tab 1: Account & Email Details */}
-          {activeTab === "profile" && (
-            <div className="flex flex-col gap-1.5 text-[0.73rem] py-0.5">
-              <div className="flex items-center justify-between gap-2 text-[#5A6777]">
-                <span className="shrink-0">Email:</span>
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  title="Click to copy"
-                  className="text-[#15202C] font-mono text-[0.7rem] bg-[#F6F7F9] hover:bg-[#EEF1F6] px-1.5 py-0.5 rounded border border-[#DCE1E8] cursor-pointer transition-colors flex items-center gap-1.5 font-medium min-w-0 max-w-[180px]"
-                >
-                  <span className="truncate">{currentEmail}</span>
-                  <svg viewBox="0 0 24 24" className="w-3 h-3 text-[#5A6777] shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" />
-                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between text-[#5A6777]">
-                <span>Role:</span>
-                <span className="text-[#15202C] font-medium">{currentRole}</span>
-              </div>
-
-              <div className="flex items-center justify-between text-[#5A6777]">
-                <span>Status:</span>
-                <span className="inline-flex items-center gap-1.5 text-[#24734A] font-semibold text-[0.72rem]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#24734A]" />
-                  Active · Online
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-[#5A6777]">
-                <span>Server Health:</span>
-                <button
-                  type="button"
-                  onClick={() => dispatch(fetchHealthStatus())}
-                  title="Click to check server health"
-                  className={`inline-flex items-center gap-1.5 font-semibold text-[0.72rem] cursor-pointer ${
-                    health?.loading
-                      ? "text-[#9A5B00]"
-                      : health?.ok === false
-                      ? "text-[#A8281F]"
-                      : "text-[#24734A]"
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      health?.loading
-                        ? "bg-[#9A5B00] animate-pulse"
-                        : health?.ok === false
-                        ? "bg-[#A8281F]"
-                        : "bg-[#24734A]"
-                    }`}
-                  />
-                  <span>
-                    {health?.loading
-                      ? "Checking..."
-                      : health?.ok === false
-                      ? "Offline"
-                      : "Healthy"}
-                  </span>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between text-[#5A6777]">
-                <span>AI Reader:</span>
-                <span className="text-[#15202C] font-medium">{aiReader}</span>
-              </div>
-
-              <div className="flex items-center justify-between text-[#5A6777]">
-                <span>Theme:</span>
-                <button
-                  type="button"
-                  onClick={onToggleTheme}
-                  title="Click to toggle theme"
-                  className="text-[#15202C] font-medium text-[0.72rem] bg-[#F6F7F9] hover:bg-[#EEF1F6] px-2 py-0.5 rounded border border-[#DCE1E8] cursor-pointer transition-colors flex items-center gap-1.5"
-                >
-                  {isDark ? (
-                    <>
-                      <FiMoon className="w-3 h-3 text-[#9C6B12]" />
-                      <span>Dark Mode</span>
-                    </>
-                  ) : (
-                    <>
-                      <FiSun className="w-3 h-3 text-[#9C6B12]" />
-                      <span>Light Mode</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Tab 2: Quick Navigation Links */}
-          {activeTab === "shortcuts" && (
-            <div className="flex flex-col gap-1 text-[0.74rem] py-0.5">
-              <NavLink
-                to="/rules"
-                onClick={() => setIsOpen(false)}
-                className="px-2 py-1.5 rounded-[5px] hover:bg-[#F1F3F6] text-[#15202C] hover:text-[#9C6B12] transition-colors flex items-center justify-between"
-              >
-                <span>Vault Rules</span>
-                <span className="text-[0.65rem] text-[#8C9BAE] font-mono">/rules</span>
-              </NavLink>
-              <NavLink
-                to="/columns"
-                onClick={() => setIsOpen(false)}
-                className="px-2 py-1.5 rounded-[5px] hover:bg-[#F1F3F6] text-[#15202C] hover:text-[#9C6B12] transition-colors flex items-center justify-between"
-              >
-                <span>Sheet Columns</span>
-                <span className="text-[0.65rem] text-[#8C9BAE] font-mono">/columns</span>
-              </NavLink>
-              <NavLink
-                to="/activity"
-                onClick={() => setIsOpen(false)}
-                className="px-2 py-1.5 rounded-[5px] hover:bg-[#F1F3F6] text-[#15202C] hover:text-[#9C6B12] transition-colors flex items-center justify-between"
-              >
-                <span>Activity Log</span>
-                <span className="text-[0.65rem] text-[#8C9BAE] font-mono">/activity</span>
-              </NavLink>
-            </div>
-          )}
-
-          {/* Sign Out Action Button */}
-          <div className="pt-2 border-t border-[#E8ECF2]">
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-[6px] bg-[#FDF2F2] hover:bg-[#FEE2E2] text-[#DC2626] font-semibold text-[0.78rem] transition-colors border border-[#FCA5A5]/60 hover:border-[#DC2626] cursor-pointer shadow-2xs"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-3.5 h-3.5 stroke-current fill-none text-[#DC2626]"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
-              </svg>
-              <span>Sign out</span>
-            </button>
-          </div>
-        </div>,
-      document.body
-    );
-
   return (
     <div className="mt-auto shrink-0 select-none">
-      {/* 1. Global Portal Popover Menu */}
-      {popoverNode}
+      {/* 1. Centered Profile & Account Settings Modal */}
+      <ProfileModal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        currentUser={currentUser}
+        currentUsername={currentUsername}
+        currentEmail={currentEmail}
+        currentRole={currentRole}
+        initialChar={initialChar}
+        health={health}
+        aiReader={aiReader}
+        isDark={isDark}
+        onToggleTheme={onToggleTheme}
+        onSignOut={handleSignOut}
+      />
 
       {/* 2. Trigger UI: Bottom Profile Row or Collapsed Avatar Button */}
       {isCollapsed ? (
         <div className="pt-1.5 pb-0.5 border-t border-[#26333F] flex flex-col items-center gap-1.5">
           {/* Collapsed Profile Avatar Button */}
           <button
-            ref={buttonRef}
             type="button"
             onClick={handleToggle}
-            title={`${currentUsername} · ${currentEmail} (Click for options)`}
+            title={`${currentUsername} · ${currentEmail} (Click for profile)`}
             className={`w-[34px] h-[34px] rounded-full bg-gradient-to-tr from-[#9C6B12] to-[#E0A838] text-white flex items-center justify-center font-bold text-[0.88rem] shadow-xs cursor-pointer transition-all relative ${
               isOpen ? "ring-2 ring-[#E0A838]" : "hover:ring-2 hover:ring-[#9C6B12]"
             }`}
@@ -587,7 +331,6 @@ function SidebarFooter({
         <div className="pt-2 border-t border-[#26333F] flex flex-col gap-1.5">
           {/* Expanded Profile Card Trigger Button */}
           <button
-            ref={buttonRef}
             type="button"
             onClick={handleToggle}
             className={`w-full flex items-center gap-2.5 p-1.5 rounded-[8px] transition-all text-left cursor-pointer border select-none ${

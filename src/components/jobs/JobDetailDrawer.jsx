@@ -1,15 +1,17 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { FiUpload, FiDownload, FiX } from "react-icons/fi";
+import { FiUpload, FiDownload, FiX, FiMaximize2, FiMinimize2 } from "react-icons/fi";
+import { LuSparkles, LuWandSparkles } from "react-icons/lu";
 import { SOURCE_COLORS, VAULTS, getJobVaults } from "./jobsData";
 import SafeImage from "../common/SafeImage";
 import ConfidenceMeter from "../common/ConfidenceMeter";
 import ScreenshotLightbox from "../screenshots/ScreenshotLightbox";
-import SocialPostTemplateCard, {
-  downloadSocialTemplatePng,
-  renderSocialTemplateDataUrl,
-} from "./SocialPostTemplateCard";
+import AiSocialPosterCard, {
+  downloadAiPosterPng,
+  renderAiPosterWithLogoDataUrl,
+} from "./AiSocialPosterCard";
+import SocialPostGeneratingLoader from "./SocialPostGeneratingLoader";
 import { generateJobContent } from "../../apis/thunks/jobsThunks";
 
 const SOCIAL_LOGO_STORAGE_KEY = "jv_social_template_logo";
@@ -170,11 +172,16 @@ export default function JobDetailDrawer({
   // AI Social Media Generator states
   const [socialModalOpen, setSocialModalOpen] = useState(false);
   const [socialModalClosing, setSocialModalClosing] = useState(false);
+  const [socialModalFullscreen, setSocialModalFullscreen] = useState(false);
   const [hasLoadedLiveSocial, setHasLoadedLiveSocial] = useState(false);
   const [socialPlatform, setSocialPlatform] = useState("linkedin"); // "linkedin" | "instagram"
   const [socialPosts, setSocialPosts] = useState(() => generateSocialPosts(job));
   const [socialEngine, setSocialEngine] = useState("");
+  const [posterTemplate, setPosterTemplate] = useState(null);
+  const [posterError, setPosterError] = useState("");
+  const [customPrompt, setCustomPrompt] = useState("");
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [isEditingPoster, setIsEditingPoster] = useState(false);
   const [copiedPlatform, setCopiedPlatform] = useState(null);
   const [templatePreviewUrl, setTemplatePreviewUrl] = useState("");
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
@@ -217,6 +224,7 @@ export default function JobDetailDrawer({
     setTimeout(() => {
       setSocialModalOpen(false);
       setSocialModalClosing(false);
+      setSocialModalFullscreen(false);
     }, 130);
   }, [socialModalOpen, socialModalClosing]);
 
@@ -230,9 +238,14 @@ export default function JobDetailDrawer({
       setSocialModalOpen(false);
       setTemplatePreviewUrl("");
       setSocialModalClosing(false);
+      setSocialModalFullscreen(false);
       setHasLoadedLiveSocial(false);
       setSocialPosts(generateSocialPosts(job));
       setSocialEngine("");
+      setPosterTemplate(null);
+      setPosterError("");
+      setCustomPrompt("");
+      setIsEditingPoster(false);
       setCopiedPlatform(null);
     } else if (mountedJob && !isClosing) {
       setIsClosing(true);
@@ -357,41 +370,53 @@ export default function JobDetailDrawer({
     toast.info("Template logo removed");
   };
 
+  const extractPosterTemplate = (data) => {
+    const tpl = data?.content?.template || data?.template;
+    if (!tpl || typeof tpl !== "object") return null;
+    const rawImageUrl = tpl.image_url || tpl.image || tpl.url || "";
+    if (!rawImageUrl) return null;
+    return {
+      rawImageUrl,
+      imageUrl: rawImageUrl,
+      designName: tpl.design_name || "",
+      headline: tpl.headline || data?.title || "",
+      company: tpl.company || data?.company || "",
+    };
+  };
+
   const handleDownloadTemplate = async () => {
     const targetJob = mountedJob || job;
-    const text =
-      socialPlatform === "linkedin" ? socialPosts.linkedin : socialPosts.instagram;
+    if (!posterTemplate?.imageUrl) {
+      toast.warning("No AI poster generated yet");
+      return;
+    }
     setIsDownloadingTemplate(true);
     try {
-      const ok = await downloadSocialTemplatePng({
-        job: targetJob,
-        platform: socialPlatform,
+      const ok = await downloadAiPosterPng({
+        posterUrl: posterTemplate.imageUrl,
         logoUrl: templateLogo,
-        postText: text,
+        fileSlug: targetJob?.code || posterTemplate.headline || targetJob?.title,
       });
       if (ok) {
-        toast.success("Post template PNG downloaded!");
+        toast.success("AI poster PNG downloaded!");
       }
     } catch {
-      toast.error("Could not generate template image");
+      toast.error("Could not download AI poster image");
     } finally {
       setIsDownloadingTemplate(false);
     }
   };
 
   const handleOpenTemplatePreview = async () => {
-    const targetJob = mountedJob || job;
-    const text =
-      socialPlatform === "linkedin" ? socialPosts.linkedin : socialPosts.instagram;
+    if (!posterTemplate?.imageUrl) return;
     try {
-      const url = await renderSocialTemplateDataUrl({
-        job: targetJob,
-        logoUrl: templateLogo,
-        postText: text,
-      });
+      const url = await renderAiPosterWithLogoDataUrl(
+        posterTemplate.imageUrl,
+        templateLogo
+      );
       setTemplatePreviewUrl(url);
     } catch {
-      toast.error("Could not render template preview");
+      toast.error("Could not open AI poster preview");
     }
   };
 
@@ -416,37 +441,51 @@ export default function JobDetailDrawer({
     }
   };
 
-  // Regenerate Social Media Content via live POST /api/jobs/<pk>/generate-content/
+  // Regenerate Social Media Content & AI Poster via POST /api/jobs/<pk>/generate-content/
   const handleRegenerateSocial = async ({ silentToast = false } = {}) => {
     const targetJob = mountedJob || job;
     if (!targetJob) return;
     setIsRegenerating(true);
+    setPosterError("");
 
     try {
       const { data } = await dispatch(
-        generateJobContent({ jobId: targetJob.id, platform: "all" })
+        generateJobContent({
+          jobId: targetJob.id,
+          platform: "all",
+          seed: Date.now(),
+          avoid_layout: posterTemplate?.designName || undefined,
+        })
       ).unwrap();
+
       if (data?.content) {
         const content = data.content;
+        const engineLabel = content.engine || data.engine || "";
+        const nextTemplate = extractPosterTemplate(data);
+
         setSocialPosts({
           linkedin: content.linkedin || content.post || "",
           instagram: content.instagram || content.caption || "",
           hashtags: normalizeHashtags(content.hashtags),
         });
-        setSocialEngine(data.engine || "");
+        setSocialEngine(engineLabel);
+        setPosterTemplate(nextTemplate);
+        if (!nextTemplate) {
+          setPosterError("AI backend did not return a poster image URL.");
+        }
         setHasLoadedLiveSocial(true);
         if (!silentToast) {
           toast.success(
-            data.engine
-              ? `AI Social Posts regenerated (${data.engine})`
-              : "AI Social Posts regenerated!"
+            engineLabel
+              ? `AI Social Posts regenerated (${engineLabel})`
+              : "AI Social Posts & poster regenerated!"
           );
         }
         setIsRegenerating(false);
         return;
       }
     } catch {
-      // Fallback to local template generator if offline / error
+      // Fallback to local text generator if offline / error
     }
 
     const regenerated = generateSocialPosts({
@@ -455,10 +494,66 @@ export default function JobDetailDrawer({
     });
     setSocialPosts(regenerated);
     setSocialEngine("");
+    setPosterTemplate(null);
+    setPosterError("Server AI unavailable — could not generate AI poster image.");
     setHasLoadedLiveSocial(true);
     setIsRegenerating(false);
     if (!silentToast) {
-      toast.info("Generated social posts locally (server AI unavailable)");
+      toast.info("Generated social text locally (AI server unavailable)");
+    }
+  };
+
+  // Edit / Generate ONLY the AI Poster via custom_prompt & poster_only=true (keeps post text untouched)
+  const handleEditPosterWithPrompt = async ({ allowEmptyPrompt = false } = {}) => {
+    const targetJob = mountedJob || job;
+    const trimmedPrompt = customPrompt.trim();
+    if (!targetJob || isEditingPoster || isRegenerating) return;
+    if (!allowEmptyPrompt && !trimmedPrompt) {
+      toast.warning("Please enter a custom prompt to edit the AI poster");
+      return;
+    }
+
+    setIsEditingPoster(true);
+    setPosterError("");
+    try {
+      const { data } = await dispatch(
+        generateJobContent({
+          jobId: targetJob.id,
+          platform: "all",
+          custom_prompt: trimmedPrompt || undefined,
+          poster_only: true,
+          current_image_url: posterTemplate?.rawImageUrl || undefined,
+          seed: Date.now(),
+        })
+      ).unwrap();
+
+      const nextTemplate = extractPosterTemplate(data);
+      const engineLabel = data?.content?.engine || data?.engine || "";
+      if (engineLabel) {
+        setSocialEngine(engineLabel);
+      }
+
+      if (nextTemplate) {
+        setPosterTemplate(nextTemplate);
+        toast.success(
+          trimmedPrompt
+            ? "AI poster updated with custom prompt!"
+            : "AI poster generated!"
+        );
+      } else {
+        setPosterError("Backend did not return an updated poster image URL.");
+        toast.error("Backend did not return an AI poster image");
+      }
+    } catch (err) {
+      const msg =
+        (typeof err === "string" ? err : err?.message) ||
+        "Could not update AI poster";
+      if (!posterTemplate?.imageUrl) {
+        setPosterError(msg);
+      }
+      toast.error(msg);
+    } finally {
+      setIsEditingPoster(false);
     }
   };
 
@@ -932,7 +1027,8 @@ export default function JobDetailDrawer({
       {/* Rounded AI Social Post Generator Modal */}
       {socialModalOpen && (
         <div
-          className={`fixed inset-0 z-[60] bg-[#0A0F14]/55 backdrop-blur-[2px] flex items-center justify-center p-4 ${
+          style={{ padding: socialModalFullscreen ? "0px" : "16px" }}
+          className={`fixed inset-0 z-[60] bg-[#0A0F14]/55 backdrop-blur-[2px] flex items-center justify-center transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             socialModalClosing
               ? "jv-modal-scrim-out pointer-events-none"
               : "jv-modal-scrim-in pointer-events-auto"
@@ -944,18 +1040,24 @@ export default function JobDetailDrawer({
             aria-modal="true"
             aria-label="AI Social Post Generator"
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-[1000px] bg-white border border-[#DCE1E8] rounded-[8px] shadow-[0_24px_60px_rgba(15,23,42,0.28)] overflow-hidden flex flex-col max-h-[90vh] ${
-              socialModalClosing ? "jv-modal-out" : "jv-modal-in"
-            }`}
+            style={{
+              maxWidth: socialModalFullscreen ? "100vw" : "1040px",
+              height: socialModalFullscreen ? "100vh" : "min(820px, 92vh)",
+              borderRadius: socialModalFullscreen ? "0px" : "8px",
+              borderColor: socialModalFullscreen ? "transparent" : "#DCE1E8",
+            }}
+            className={`w-full bg-white border overflow-hidden flex flex-col transition-[max-width,height,border-radius,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[max-width,height,border-radius] ${
+              socialModalFullscreen
+                ? "shadow-none"
+                : "shadow-[0_24px_60px_rgba(15,23,42,0.28)]"
+            } ${socialModalClosing ? "jv-modal-out" : "jv-modal-in"}`}
           >
             {/* Modal Header */}
             <div className="p-4 px-5 border-b border-[#DCE1E8] flex items-start justify-between gap-3 shrink-0 bg-white">
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-[30px] h-[30px] rounded-[6px] bg-gradient-to-tr from-[#9C6B12] to-[#E0A838] text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5">
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                    <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 12l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z" />
-                  </svg>
-                </div>
+                <span className="w-8 h-8 rounded-[6px] bg-[#FAF4E8] border border-[#E5D2A8] text-[#9C6B12] flex items-center justify-center shrink-0 mt-0.5">
+                  <LuSparkles className="w-4 h-4" />
+                </span>
                 <div className="min-w-0">
                   <h3 className="font-['Bricolage_Grotesque',sans-serif] text-[1.08rem] font-bold text-[#15202C] m-0 leading-tight">
                     AI Social Post Generator
@@ -968,23 +1070,35 @@ export default function JobDetailDrawer({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCloseSocialModal}
-                aria-label="Close Social Post modal"
-                className="w-8 h-8 rounded-[6px] border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#5A6777] hover:text-[#15202C] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-4 h-4 stroke-current fill-none stroke-[2]"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSocialModalFullscreen((prev) => !prev)}
+                  aria-label={
+                    socialModalFullscreen
+                      ? "Restore modal size"
+                      : "Expand modal to full screen"
+                  }
+                  title={socialModalFullscreen ? "Restore modal" : "Full screen"}
+                  className="w-8 h-8 rounded-[6px] border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#5A6777] hover:text-[#15202C] flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
+                  {socialModalFullscreen ? (
+                    <FiMinimize2 className="w-4 h-4" />
+                  ) : (
+                    <FiMaximize2 className="w-4 h-4" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCloseSocialModal}
+                  aria-label="Close Social Post modal"
+                  title="Close"
+                  className="w-8 h-8 rounded-[6px] border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#5A6777] hover:text-[#15202C] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                >
+                  <FiX className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Platform Tabs + Upload Logo + Regenerate Row */}
@@ -1076,9 +1190,9 @@ export default function JobDetailDrawer({
                 <button
                   type="button"
                   onClick={() => handleRegenerateSocial()}
-                  disabled={isRegenerating}
+                  disabled={isRegenerating || isEditingPoster}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.76rem] font-semibold rounded-[6px] border border-[#DCE1E8] bg-white hover:border-[#5A6777] text-[#15202C] transition-all cursor-pointer disabled:opacity-50 select-none shadow-2xs"
-                  title="Regenerate with AI"
+                  title="Regenerate both post text & AI poster"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -1098,43 +1212,98 @@ export default function JobDetailDrawer({
             </div>
 
             {/* Modal Body */}
-            <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-3">
+            <div
+              className={`overflow-y-auto flex-1 flex flex-col gap-3 ${
+                isRegenerating ? "p-0" : "p-5"
+              }`}
+            >
               {isRegenerating ? (
-                <div className="min-h-[260px] flex flex-col items-center justify-center gap-2.5 text-center text-[#5A6777]">
-                  <span className="w-6 h-6 rounded-full border-2 border-[#DCE1E8] border-t-[#9C6B12] animate-spin" />
-                  <span className="text-[0.84rem] font-medium">
-                    AI is reading job details &amp; drafting social posts...
-                  </span>
-                </div>
+                <SocialPostGeneratingLoader />
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-[385px_minmax(0,1fr)] gap-4 items-stretch">
-                  {/* Left: Branded Visual Post Template with Uploaded Logo */}
+                <div
+                  className={`grid grid-cols-1 gap-4 items-stretch flex-1 min-h-0 transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    socialModalFullscreen
+                      ? "md:grid-cols-[380px_minmax(0,1fr)]"
+                      : "md:grid-cols-[320px_minmax(0,1fr)]"
+                  }`}
+                >
+                  {/* Left: Backend AI-Generated Hiring Poster + Custom Poster Prompt Editor */}
                   <div className="flex flex-col gap-2 min-w-0">
                     <div className="flex items-center justify-between text-[0.74rem] text-[#5A6777]">
                       <span className="font-semibold text-[#15202C]">
-                        Post Template Preview
+                        AI Hiring Poster
                       </span>
-                      <button
-                        type="button"
-                        onClick={handleOpenTemplatePreview}
-                        className="text-[0.68rem] font-semibold text-[#3E6B48] hover:underline cursor-pointer"
-                      >
-                        Click card to full preview
-                      </button>
+                      {posterTemplate?.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={handleOpenTemplatePreview}
+                          className="text-[0.68rem] font-semibold text-[#3E6B48] hover:underline cursor-pointer"
+                        >
+                          Click poster to full preview
+                        </button>
+                      )}
                     </div>
 
-                    <SocialPostTemplateCard
-                      job={activeJob}
+                    <AiSocialPosterCard
+                      posterTemplate={posterTemplate}
                       logoUrl={templateLogo}
-                      postText={
-                        socialPlatform === "linkedin"
-                          ? socialPosts.linkedin
-                          : socialPosts.instagram
-                      }
-                      interactive
+                      isEditingPoster={isEditingPoster}
+                      posterError={posterError}
                       onPreviewClick={handleOpenTemplatePreview}
                       onUploadLogoClick={handleTriggerLogoUpload}
+                      onRetryPoster={() =>
+                        handleEditPosterWithPrompt({ allowEmptyPrompt: true })
+                      }
                     />
+
+                    {/* Custom Poster Prompt Box (`poster_only=true`, `custom_prompt`, `current_image_url`) */}
+                    <div className="mt-0.5 rounded-[6px] border border-[#DCE1E8] bg-[#FAFBFD] p-2.5 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="custom-poster-prompt"
+                          className="text-[0.72rem] font-semibold text-[#15202C] flex items-center gap-1.5"
+                        >
+                          <LuWandSparkles className="w-3.5 h-3.5 text-[#9C6B12]" />
+                          <span>Custom Poster Prompt</span>
+                        </label>
+                        <span className="text-[0.65rem] text-[#5A6777]">
+                          Edits poster only
+                        </span>
+                      </div>
+                      <div className="flex items-stretch gap-1.5">
+                        <input
+                          id="custom-poster-prompt"
+                          type="text"
+                          value={customPrompt}
+                          onChange={(e) => setCustomPrompt(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              handleEditPosterWithPrompt();
+                            }
+                          }}
+                          disabled={isRegenerating || isEditingPoster}
+                          placeholder="e.g. Dark emerald corporate backdrop, sleek minimal icons..."
+                          className="flex-1 min-w-0 bg-white border border-[#DCE1E8] rounded-[5px] px-2.5 py-1.5 text-[0.76rem] text-[#15202C] placeholder-[#8C9BAE] focus:outline-none focus:border-[#9C6B12] focus:ring-1 focus:ring-[#9C6B12] disabled:opacity-50"
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            !customPrompt.trim() ||
+                            isRegenerating ||
+                            isEditingPoster
+                          }
+                          onClick={() => handleEditPosterWithPrompt()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[5px] bg-[#9C6B12] hover:brightness-105 text-white text-[0.74rem] font-semibold transition-all cursor-pointer select-none disabled:opacity-50 shrink-0 shadow-2xs"
+                          title="Edit AI poster using this prompt without changing post text"
+                        >
+                          <LuWandSparkles className="w-3 h-3" />
+                          <span>
+                            {isEditingPoster ? "Editing..." : "Edit Poster"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Right: Editable Social Copy + Hashtags (Matches Template Height) */}
@@ -1204,13 +1373,18 @@ export default function JobDetailDrawer({
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  disabled={isRegenerating || isDownloadingTemplate}
+                  disabled={
+                    isRegenerating ||
+                    isEditingPoster ||
+                    isDownloadingTemplate ||
+                    !posterTemplate?.imageUrl
+                  }
                   onClick={handleDownloadTemplate}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[6px] border border-[#DCE1E8] bg-white hover:border-[#5A6777] text-[#15202C] font-semibold text-[0.82rem] transition-colors cursor-pointer select-none disabled:opacity-50"
                 >
                   <FiDownload className="w-3.5 h-3.5" />
                   <span>
-                    {isDownloadingTemplate ? "Exporting..." : "Download Template"}
+                    {isDownloadingTemplate ? "Downloading..." : "Download Poster"}
                   </span>
                 </button>
 
