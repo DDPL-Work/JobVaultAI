@@ -226,9 +226,12 @@ async function handleResponse(res) {
   if (!res.ok) {
     let errorMessage = `Request failed with status ${res.status}`;
     if (data && typeof data === "object") {
-      const firstFieldError = Object.values(data).find(
-        (v) => Array.isArray(v) && typeof v[0] === "string"
-      )?.[0];
+      const firstFieldEntry = Object.entries(data).find(
+        ([, v]) => Array.isArray(v) && typeof v[0] === "string"
+      );
+      const firstFieldError = firstFieldEntry
+        ? `${firstFieldEntry[0]}: ${firstFieldEntry[1][0]}`
+        : null;
       errorMessage =
         data.detail ||
         data.message ||

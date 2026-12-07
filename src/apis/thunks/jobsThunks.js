@@ -106,11 +106,39 @@ export const restoreJob = createAsyncThunk(
 
 export const generateJobContent = createAsyncThunk(
   "jobs/generateJobContent",
-  async ({ jobId, platform = "all" }, { rejectWithValue }) => {
+  async (
+    {
+      jobId,
+      platform = "all",
+      custom_prompt,
+      poster_only = false,
+      current_image_url,
+      seed,
+      avoid_layout,
+    },
+    { rejectWithValue }
+  ) => {
     try {
+      const payload = { platform };
+      if (custom_prompt && String(custom_prompt).trim()) {
+        payload.custom_prompt = String(custom_prompt).trim();
+      }
+      if (poster_only) {
+        payload.poster_only = true;
+      }
+      if (current_image_url) {
+        payload.current_image_url = current_image_url;
+      }
+      if (seed !== undefined && seed !== null && seed !== "") {
+        payload.seed = seed;
+      }
+      if (avoid_layout) {
+        payload.avoid_layout = avoid_layout;
+      }
+
       const data = await apiClient.post(
         `/api/jobs/${jobId}/generate-content/`,
-        { platform }
+        payload
       );
       return { jobId, data };
     } catch (err) {

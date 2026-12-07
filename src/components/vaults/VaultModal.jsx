@@ -136,7 +136,7 @@ export default function VaultModal({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. India · Fresher, Healthcare Tech, AI & ML"
+              placeholder="e.g. Early Career Access Vault, Healthcare Tech, AI & ML"
               className="w-full border border-[#DCE1E8] bg-white rounded-[6px] px-3 py-2 text-[#15202C] text-[0.85rem] focus:outline-none focus:border-[#9C6B12] focus:ring-1 focus:ring-[#9C6B12]"
             />
           </div>
@@ -150,7 +150,7 @@ export default function VaultModal({
               type="text"
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="e.g. India · under 2 yrs, Remote / work from anywhere"
+              placeholder="e.g. India · 0–5 yrs, Remote / work from anywhere"
               className="w-full border border-[#DCE1E8] bg-white rounded-[6px] px-3 py-2 text-[#15202C] text-[0.85rem] focus:outline-none focus:border-[#9C6B12] focus:ring-1 focus:ring-[#9C6B12]"
             />
           </div>

@@ -7,6 +7,7 @@ import RobotBrandLoader from "../components/common/RobotBrandLoader";
 import PasswordResetFlow from "../components/auth/PasswordResetFlow";
 import { loginUser } from "../apis/thunks/authThunks";
 import authService from "../apis/authService";
+import jvAiLogo from "../assets/jv-ai-logo.png";
 
 export default function Login({ initialMode = "login" }) {
   const dispatch = useDispatch();
@@ -211,9 +212,11 @@ export default function Login({ initialMode = "login" }) {
           {/* Brand Identity Header matching reference */}
           <div className="flex flex-col items-start w-full">
             <div className="flex items-center gap-3">
-              <div className="w-[46px] h-[46px] rounded-[11px] bg-[#C68A1E] text-white flex items-center justify-center font-['Bricolage_Grotesque',sans-serif] font-bold text-[1.28rem] shadow-sm shrink-0">
-                JV
-              </div>
+              <img
+                src={jvAiLogo}
+                alt="JobVault AI"
+                className="w-[46px] h-[46px] rounded-full object-cover shadow-sm shrink-0"
+              />
               <span className="font-['Bricolage_Grotesque',sans-serif] font-bold text-[1.65rem] text-[#15202C] tracking-tight leading-none">
                 JobVault AI
               </span>

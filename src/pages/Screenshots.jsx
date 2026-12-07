@@ -333,11 +333,10 @@ export default function Screenshots() {
         </p>
       </div>
 
-      {/* Top-Right Upload Progress Popup + Bottom-Right Completion Popup */}
+      {/* Bottom-Right Completion Popup (Top-right progress replaced by inline dropzone scanner) */}
       <UploadProgressPopup
-        uploadState={uploadState}
+        uploadState={null}
         completionState={completionState}
-        onDismissUpload={() => setUploadState(null)}
         onDismissCompletion={() => setCompletionState(null)}
         onViewUploaded={() => {
           setCompletionState(null);
@@ -347,8 +346,11 @@ export default function Screenshots() {
         }}
       />
 
-      {/* Upload Dropzone */}
-      <ScreenshotUploadZone onFilesSelected={handleFilesSelected} />
+      {/* Upload Dropzone with Inline Optical Scan & Percentage Row */}
+      <ScreenshotUploadZone
+        onFilesSelected={handleFilesSelected}
+        uploadState={uploadState}
+      />
 
       {/* Graceful Error Banner if background refresh fails while cached items exist */}
       {error && screenshots.length > 0 && (

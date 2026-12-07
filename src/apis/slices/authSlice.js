@@ -1,6 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { getUser, getAccessToken, clearAuthSession } from "../apiClient";
-import { loginUser, logoutUser, fetchCurrentUser } from "../thunks/authThunks";
+import {
+  loginUser,
+  logoutUser,
+  fetchCurrentUser,
+  updateUserProfile,
+} from "../thunks/authThunks";
 
 const initialUser = getUser();
 const initialToken = getAccessToken();
@@ -80,6 +85,12 @@ const authSlice = createSlice({
           state.user = null;
           state.token = null;
           state.isAuthenticated = false;
+        }
+      })
+      // updateUserProfile
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        if (action.payload?.user) {
+          state.user = { ...(state.user || {}), ...action.payload.user };
         }
       });
   },

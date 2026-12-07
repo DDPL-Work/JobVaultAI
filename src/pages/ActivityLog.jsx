@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { FiRefreshCw } from "react-icons/fi";
+import { FiClock, FiFileText, FiGrid, FiRefreshCw } from "react-icons/fi";
 import ActivityLogRow from "../components/activity/ActivityLogRow";
 import ErrorFallback from "../components/common/ErrorFallback";
 import PaginationControls from "../components/common/PaginationControls";
@@ -41,9 +41,6 @@ export default function ActivityLog() {
       {/* Page Header */}
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div className="flex-1 min-w-[260px]">
-          <span className="text-[0.72rem] font-semibold text-[#5A6777] uppercase tracking-[0.08em] mb-1 block">
-            ADMIN
-          </span>
           <h1 className="font-['Bricolage_Grotesque',sans-serif] text-[1.65rem] font-bold text-[#15202C] tracking-[-0.01em] leading-tight m-0">
             Activity log
           </h1>
@@ -99,6 +96,24 @@ export default function ActivityLog() {
         />
       ) : (
         <div className="bg-white border border-[#DCE1E8] rounded-[8px] overflow-hidden shadow-[0_1px_2px_rgba(21,32,44,0.06)]">
+          {/* Table Header Strip (Warm Gold Theme) */}
+          {paginationView.visibleItems.length > 0 && (
+            <div className="grid grid-cols-[175px_145px_minmax(0,1fr)] max-[620px]:hidden gap-3 px-4 py-3 bg-[#FAF4E8] border-b border-[#E5D2A8] text-[0.8rem] font-semibold text-[#15202C] select-none">
+              <div className="flex items-center gap-1.5">
+                <FiClock className="w-3.5 h-3.5 text-[#9C6B12] shrink-0" />
+                <span>Date &amp; Time</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <FiGrid className="w-3.5 h-3.5 text-[#9C6B12] shrink-0" />
+                <span>Type</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <FiFileText className="w-3.5 h-3.5 text-[#9C6B12] shrink-0" />
+                <span>Details</span>
+              </div>
+            </div>
+          )}
+
           {paginationView.visibleItems.length > 0 ? (
             paginationView.visibleItems.map((item, index) => (
               <ActivityLogRow

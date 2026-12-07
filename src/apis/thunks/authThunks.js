@@ -20,12 +20,14 @@ function extractUserProfile(raw) {
       c &&
       typeof c === "object" &&
       !Array.isArray(c) &&
-      (c.username || c.email || c.name || c.full_name)
+      (c.username || c.email || c.name || c.full_name || c.first_name || c.last_name)
   );
   if (!found) return null;
+  const derivedName = `${found.first_name || ""} ${found.last_name || ""}`.trim();
   return {
     ...found,
-    username: found.username || found.name || found.full_name || "",
+    username: found.username || found.name || found.full_name || derivedName || "",
+    name: found.name || derivedName || found.username || "",
     email: found.email || "",
     role: found.role || "ADMIN",
   };
@@ -170,6 +172,68 @@ export const resetUserPassword = createAsyncThunk(
       return data;
     } catch (err) {
       return rejectWithValue(err.message || "Failed to reset password.");
+    }
+  }
+);
+
+export const updateUserProfile = createAsyncThunk(
+  "auth/updateUserProfile",
+  async ({ username, first_name, last_name, email }, { rejectWithValue }) => {
+    try {
+      const cached = getUser() || {};
+      const cleanUsername = (username ?? cached?.username ?? "").trim();
+      const payload = {
+        ...(cleanUsername ? { username: cleanUsername } : {}),
+        first_name: (first_name ?? "").trim(),
+        last_name: (last_name ?? "").trim(),
+        email: (email ?? "").trim(),
+      };
+      const data = await apiClient.put("/api/auth/me/", payload);
+      const parsed = extractUserProfile(data);
+      const fullName = `${parsed?.first_name ?? payload.first_name} ${
+        parsed?.last_name ?? payload.last_name
+      }`.trim();
+
+      const merged = {
+        ...cached,
+        ...(parsed || {}),
+        ...(cleanUsername ? { username: parsed?.username || cleanUsername } : {}),
+        first_name: parsed?.first_name ?? payload.first_name,
+        last_name: parsed?.last_name ?? payload.last_name,
+        email: parsed?.email || payload.email,
+        ...(fullName ? { name: fullName } : {}),
+      };
+      setAuthSession({ user: merged });
+      return {
+        user: merged,
+        message: data?.message || "Profile updated successfully!",
+      };
+    } catch (err) {
+      return rejectWithValue(err.message || "Failed to update profile.");
+    }
+  }
+);
+
+export const changeUserPassword = createAsyncThunk(
+  "auth/changeUserPassword",
+  async (
+    { old_password, new_password, confirm_new_password },
+    { rejectWithValue }
+  ) => {
+    try {
+      const data = await apiClient.post("/api/auth/change-password/", {
+        old_password,
+        new_password,
+        confirm_new_password,
+      });
+      return {
+        message: data?.message || "Password changed successfully!",
+      };
+    } catch (err) {
+      return rejectWithValue(
+        err.message ||
+          "Failed to change password. Please verify your current password."
+      );
     }
   }
 );

@@ -9,6 +9,7 @@ import {
   fetchHealthStatus,
 } from "../apis/thunks/dashboardThunks";
 import { fetchReviewJobs } from "../apis/thunks/jobsThunks";
+import jvAiLogo from "../assets/jv-ai-logo.png";
 
 /**
  * Main application Layout wrapping the Sidebar and page outlet
@@ -145,9 +146,11 @@ export default function Layout() {
               <FiMenu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-[30px] h-[30px] rounded-[7px] bg-[#9C6B12] text-white grid place-items-center font-['Bricolage_Grotesque',sans-serif] font-bold text-[0.88rem] shrink-0">
-                JV
-              </div>
+              <img
+                src={jvAiLogo}
+                alt="JobVault AI"
+                className="w-[32px] h-[32px] rounded-full object-cover ring-1 ring-[#E0A838]/40 shrink-0"
+              />
               <div className="min-w-0">
                 <b className="font-['Bricolage_Grotesque',sans-serif] font-bold text-[0.98rem] text-white tracking-[-0.01em] leading-tight block truncate">
                   JobVault AI
@@ -174,7 +177,7 @@ export default function Layout() {
           </button>
         </header>
 
-        <main className="min-w-0 w-full flex-1 pt-4 pb-5 px-3 sm:px-6 transition-all duration-300">
+        <main className="min-w-0 w-full flex-1 pt-4 pb-5 px-3 sm:px-5 transition-all duration-300">
           <div className="w-full min-w-0 flex flex-col gap-5">
             <Outlet />
           </div>
