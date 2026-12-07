@@ -978,7 +978,7 @@ export default function JobDetailDrawer({
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Social Post Modal Trigger Button */}
-            <button
+            {/* <button
               type="button"
               disabled={isSubmitting}
               onClick={handleOpenSocialModal}
@@ -988,7 +988,7 @@ export default function JobDetailDrawer({
                 <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 12l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z" />
               </svg>
               <span>Social Post</span>
-            </button>
+            </button> */}
 
             {!isEditing ? (
               <button
