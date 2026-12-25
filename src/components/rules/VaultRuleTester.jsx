@@ -8,6 +8,7 @@ export default function VaultRuleTester({
   computedVault,
   computedVaults,
   testing = false,
+  testError = null,
 }) {
   const vaultsList = Array.isArray(computedVaults)
     ? computedVaults
@@ -100,47 +101,60 @@ export default function VaultRuleTester({
           {isDualRouted ? "DUAL-ROUTED ACCESS VAULTS" : "GOES TO"}
         </span>
 
-        {/* Dynamic Multi-Badge Pills */}
-        <div className="flex flex-col gap-1.5">
-          {vaultsList.map((vaultName) => {
-            const isRemote = vaultName.toLowerCase().includes("remote");
-            const isGlobal = vaultName.toLowerCase().includes("global");
-            return (
-              <div
-                key={vaultName}
-                className={`border rounded-[6px] p-[8px_12px] flex items-center justify-between ${
-                  isRemote
-                    ? "bg-[#EAF2FB] border-[#B5D4F4] text-[#1E568B]"
-                    : isGlobal
-                    ? "bg-[#F5F0FB] border-[#E1D4F4] text-[#5A2C91]"
-                    : "bg-white border-[#DCE1E8] text-[#15202C]"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isRemote
-                        ? "bg-[#1E568B]"
-                        : isGlobal
-                        ? "bg-[#5A2C91]"
-                        : "bg-[#9C6B12]"
-                    }`}
-                  />
-                  <b className="font-['Bricolage_Grotesque',sans-serif] text-[0.95rem] font-bold">
-                    {vaultName}
-                  </b>
+        {/* Dynamic Multi-Badge Pills or Live Test Error */}
+        {testError ? (
+          <div
+            role="alert"
+            className="border border-[#F5C2C0] bg-[#FDF4F4] text-[#8E221A] rounded-[6px] p-2.5 text-[0.78rem]"
+          >
+            {testError}
+          </div>
+        ) : vaultsList.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            {vaultsList.map((vaultName) => {
+              const isRemote = vaultName.toLowerCase().includes("remote");
+              const isGlobal = vaultName.toLowerCase().includes("global");
+              return (
+                <div
+                  key={vaultName}
+                  className={`border rounded-[6px] p-[8px_12px] flex items-center justify-between ${
+                    isRemote
+                      ? "bg-[#EAF2FB] border-[#B5D4F4] text-[#1E568B]"
+                      : isGlobal
+                      ? "bg-[#F5F0FB] border-[#E1D4F4] text-[#5A2C91]"
+                      : "bg-white border-[#DCE1E8] text-[#15202C]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isRemote
+                          ? "bg-[#1E568B]"
+                          : isGlobal
+                          ? "bg-[#5A2C91]"
+                          : "bg-[#9C6B12]"
+                      }`}
+                    />
+                    <b className="font-['Bricolage_Grotesque',sans-serif] text-[0.95rem] font-bold">
+                      {vaultName}
+                    </b>
+                  </div>
+                  <span className="text-[0.7rem] font-medium text-[#5A6777] bg-black/5 px-2 py-0.5 rounded">
+                    {isRemote
+                      ? "Work Mode Pipeline"
+                      : isDualRouted
+                      ? "Experience Pipeline"
+                      : "Primary Vault"}
+                  </span>
                 </div>
-                <span className="text-[0.7rem] font-medium text-[#5A6777] bg-black/5 px-2 py-0.5 rounded">
-                  {isRemote
-                    ? "Work Mode Pipeline"
-                    : isDualRouted
-                    ? "Experience Pipeline"
-                    : "Primary Vault"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="border border-dashed border-[#DCE1E8] bg-white rounded-[6px] p-2.5 text-[0.78rem] text-[#5A6777]">
+            {testing ? "Evaluating rules on server..." : "No matching vault returned."}
+          </div>
+        )}
 
         {isDualRouted && (
           <div className="bg-[#FFFDF7] border border-[#F1D196] rounded-[6px] p-2.5 text-[0.74rem] text-[#9A5B00] leading-snug">

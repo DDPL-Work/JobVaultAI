@@ -108,13 +108,7 @@ export default function Layout() {
   };
 
   return (
-    <div
-      className={`min-h-screen w-full overflow-x-clip bg-[#F1F3F6] text-[#15202C] font-['Instrument_Sans',sans-serif] grid grid-cols-1 transition-[grid-template-columns] duration-300 ease-in-out ${
-        collapsed
-          ? "min-[901px]:grid-cols-[72px_minmax(0,1fr)]"
-          : "min-[901px]:grid-cols-[236px_minmax(0,1fr)]"
-      }`}
-    >
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F1F3F6] text-[#15202C] font-['Instrument_Sans',sans-serif] flex">
       <Sidebar
         isCollapsed={isMobile ? false : collapsed}
         onToggleCollapse={toggleCollapse}
@@ -125,16 +119,18 @@ export default function Layout() {
       />
 
       {/* Mobile Backdrop Overlay */}
-      {mobileOpen && (
-        <div
-          className="min-[901px]:hidden fixed inset-0 z-40 bg-[#0A0F14]/55 backdrop-blur-[2px] transition-opacity duration-200"
-          onClick={() => setMobileOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <div
+        className={`min-[901px]:hidden fixed inset-0 z-40 bg-[#0A0F14]/55 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity] ${
+          mobileOpen
+            ? "opacity-100 pointer-events-auto"
+            : "opacity-0 pointer-events-none"
+        }`}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden="true"
+      />
 
       {/* Mobile Top Header Bar (hidden on Desktop) */}
-      <div className="min-w-0 flex flex-col">
+      <div className="min-w-0 flex-1 flex flex-col">
         <header className="min-[901px]:hidden sticky top-0 z-30 bg-[#15202C] text-white border-b border-[#26333F] px-3.5 py-2.5 flex items-center justify-between gap-3 select-none shadow-sm">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -177,7 +173,7 @@ export default function Layout() {
           </button>
         </header>
 
-        <main className="min-w-0 w-full flex-1 pt-4 pb-5 px-3 sm:px-5 transition-all duration-300">
+        <main className="min-w-0 w-full flex-1 pt-4 pb-5 px-3 sm:px-5">
           <div className="w-full min-w-0 flex flex-col gap-5">
             <Outlet />
           </div>

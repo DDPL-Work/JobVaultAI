@@ -500,48 +500,24 @@ async function downloadFromBackendEndpoint(endpoint, defaultFilename, filters = 
 
 /**
  * Downloads the multi-tab Excel workbook from GET /api/export.xlsx
- * (with client-side multi-tab fallback if server request fails).
  */
-export async function downloadBackendExcel(jobs = [], customTabs = null, filters = {}) {
-  try {
-    return await downloadFromBackendEndpoint(
-      "/api/export.xlsx",
-      "Website_Load_Export.xlsx",
-      filters
-    );
-  } catch {
-    const syncedJobs = jobs.filter((j) => !j.status || j.status === "synced");
-    const exportRows = sortJobsNewestFirst(
-      syncedJobs.length > 0 ? syncedJobs : jobs
-    );
-    exportToMultiTabExcel(
-      exportRows,
-      "Website_Load_Export.xlsx",
-      customTabs || WORKBOOK_TABS
-    );
-    return { source: "fallback", filename: "Website_Load_Export.xlsx" };
-  }
+export async function downloadBackendExcel(filters = {}) {
+  return await downloadFromBackendEndpoint(
+    "/api/export.xlsx",
+    "Website_Load_Export.xlsx",
+    filters
+  );
 }
 
 /**
  * Downloads the CSV export from GET /api/export.csv
- * (with client-side 12-column CSV fallback if server request fails).
  */
-export async function downloadBackendCsv(
-  jobs = [],
-  filters = {},
-  fallbackFilename = `Website_Load_Export_${Date.now()}.csv`
-) {
-  try {
-    return await downloadFromBackendEndpoint(
-      "/api/export.csv",
-      "Website_Load_Export.csv",
-      filters
-    );
-  } catch {
-    exportToCsv(jobs, fallbackFilename);
-    return { source: "fallback", filename: fallbackFilename };
-  }
+export async function downloadBackendCsv(filters = {}) {
+  return await downloadFromBackendEndpoint(
+    "/api/export.csv",
+    "Website_Load_Export.csv",
+    filters
+  );
 }
 
 /**

@@ -11,7 +11,7 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 import { LuSparkles, LuWandSparkles } from "react-icons/lu";
-import { SOURCE_COLORS, VAULTS, getJobVaults } from "./jobsData";
+import { SOURCE_COLORS, getJobVaults } from "./jobsData";
 import SafeImage from "../common/SafeImage";
 import ConfidenceMeter from "../common/ConfidenceMeter";
 import ScreenshotLightbox from "../screenshots/ScreenshotLightbox";
@@ -102,7 +102,7 @@ export default function JobDetailDrawer({
     const activeNames = Array.isArray(liveVaults)
       ? liveVaults.filter((v) => v.is_active !== false).map((v) => v.name)
       : [];
-    const base = activeNames.length > 0 ? activeNames : VAULTS;
+    const base = [...activeNames];
     const currentVault = formFields.vault ?? mountedJob?.vault;
     if (currentVault && !base.includes(currentVault)) {
       return [...base, currentVault];
@@ -810,14 +810,14 @@ export default function JobDetailDrawer({
         </div>
 
         {/* Drawer Footer Action Bar */}
-        <div className="p-3.5 px-6 border-t border-[#DCE1E8] flex items-center justify-between gap-3 flex-wrap bg-white shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="p-3.5 px-4 sm:px-6 border-t border-[#DCE1E8] grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3 bg-white shrink-0">
+          <div className="contents sm:flex sm:items-center sm:gap-2">
             {activeJob.status !== "rejected" && (
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleStatus("rejected")}
-                className="border border-[#DCE1E8] bg-white text-[#A8281F] hover:bg-[#F8DEDB]/50 text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center border border-[#DCE1E8] bg-white text-[#A8281F] hover:bg-[#F8DEDB]/50 text-[0.82rem] font-semibold px-3.5 py-2 sm:py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50"
               >
                 Reject
               </button>
@@ -828,33 +828,40 @@ export default function JobDetailDrawer({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleStatus("review")}
-                className="border border-[#DCE1E8] bg-white text-[#15202C] hover:bg-[#F6F7F9] text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center border border-[#DCE1E8] bg-white text-[#15202C] hover:bg-[#F6F7F9] text-[0.82rem] font-semibold px-3.5 py-2 sm:py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50 whitespace-nowrap"
               >
                 Move to review
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="contents sm:flex sm:items-center sm:gap-2">
+
+
+
+
             {/* Social Post Modal Trigger Button */}
-            <button
+            {/* <button
               type="button"
               disabled={isSubmitting}
               onClick={handleOpenSocialModal}
-              className="inline-flex items-center gap-1.5 border border-[#E5C98E] bg-[#FAF4E8] hover:bg-[#F5EAD3] text-[#9C6B12] text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 border border-[#E5C98E] bg-[#FAF4E8] hover:bg-[#F5EAD3] text-[#9C6B12] text-[0.82rem] font-semibold px-3.5 py-2 sm:py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50 whitespace-nowrap"
             >
               <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current shrink-0">
                 <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 12l.9 2.6L22.5 17.5l-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z" />
               </svg>
               <span>Social Post</span>
-            </button>
+            </button> */}
+
+
+
 
             {!isEditing ? (
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setIsEditing(true)}
-                className="border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#15202C] text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#15202C] text-[0.82rem] font-semibold px-3.5 py-2 sm:py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50"
               >
                 Edit
               </button>
@@ -863,7 +870,7 @@ export default function JobDetailDrawer({
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleSave}
-                className="bg-[#9C6B12] text-white hover:brightness-105 text-[0.82rem] font-semibold px-4 py-1.5 rounded-[6px] transition-all cursor-pointer select-none shadow-sm disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center bg-[#9C6B12] text-white hover:brightness-105 text-[0.82rem] font-semibold px-4 py-2 sm:py-1.5 rounded-[6px] transition-all cursor-pointer select-none shadow-sm disabled:opacity-50 whitespace-nowrap"
               >
                 {isSubmitting ? "Saving..." : "Save changes"}
               </button>
@@ -874,9 +881,9 @@ export default function JobDetailDrawer({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleStatus("synced")}
-                className="bg-[#24734A] text-white hover:brightness-105 text-[0.82rem] font-semibold px-4 py-1.5 rounded-[6px] transition-all cursor-pointer select-none shadow-sm disabled:opacity-50"
+                className="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center bg-[#24734A] text-white hover:brightness-105 text-[0.82rem] font-semibold px-4 py-2 sm:py-1.5 rounded-[6px] transition-all cursor-pointer select-none shadow-sm disabled:opacity-50 whitespace-nowrap"
               >
-                Approve & add to sheet
+                Approve &amp; add to sheet
               </button>
             )}
           </div>
@@ -904,6 +911,8 @@ export default function JobDetailDrawer({
               height: socialModalFullscreen ? "100vh" : "min(820px, 92vh)",
               borderRadius: socialModalFullscreen ? "0px" : "8px",
               borderColor: socialModalFullscreen ? "transparent" : "#DCE1E8",
+              borderTopWidth: "3px",
+              borderTopColor: "#9C6B12",
             }}
             className={`w-full bg-white border overflow-hidden flex flex-col transition-[max-width,height,border-radius,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[max-width,height,border-radius] ${
               socialModalFullscreen
@@ -912,7 +921,7 @@ export default function JobDetailDrawer({
             } ${socialModalClosing ? "jv-modal-out" : "jv-modal-in"}`}
           >
             {/* Modal Header */}
-            <div className="p-4 px-5 border-b border-[#DCE1E8] flex items-start justify-between gap-3 shrink-0 bg-white">
+            <div className="p-3.5 px-4 sm:p-4 sm:px-5 border-b border-[#DCE1E8] flex items-start justify-between gap-2.5 sm:gap-3 shrink-0 bg-white">
               <div className="flex items-start gap-2.5 min-w-0">
                 <span className="w-8 h-8 rounded-[6px] bg-[#FAF4E8] border border-[#E5D2A8] text-[#9C6B12] flex items-center justify-center shrink-0 mt-0.5">
                   <LuSparkles className="w-4 h-4" />
@@ -965,18 +974,18 @@ export default function JobDetailDrawer({
             </div>
 
             {/* Platform Tabs + Upload Logo + Regenerate Row */}
-            <div className="px-5 py-3 bg-white border-b border-[#DCE1E8] flex items-center justify-between gap-3 flex-wrap shrink-0">
-              <div className="flex items-center gap-2 flex-wrap">
+            <div className="px-4 sm:px-5 py-2.5 sm:py-3 bg-white border-b border-[#DCE1E8] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setSocialPlatform("linkedin")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[0.78rem] font-semibold transition-all cursor-pointer select-none ${
+                  className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[6px] text-[0.76rem] sm:text-[0.78rem] font-semibold transition-all cursor-pointer select-none whitespace-nowrap ${
                     socialPlatform === "linkedin"
                       ? "bg-[#E8F3FF] text-[#0A66C2] border border-[#B8D8F8] shadow-2xs"
                       : "text-[#5A6777] hover:text-[#15202C] hover:bg-[#F6F7F9] border border-transparent"
                   }`}
                 >
-                  <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#0A66C2]">
+                  <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#0A66C2] shrink-0">
                     <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.64 1.64 0 1 0 0-3.28 1.64 1.64 0 0 0 0 3.28m1.4 9.74v-8.37H5.06v8.37h2.8z" />
                   </svg>
                   <span>LinkedIn Post</span>
@@ -985,13 +994,13 @@ export default function JobDetailDrawer({
                 <button
                   type="button"
                   onClick={() => setSocialPlatform("instagram")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[0.78rem] font-semibold transition-all cursor-pointer select-none ${
+                  className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[6px] text-[0.76rem] sm:text-[0.78rem] font-semibold transition-all cursor-pointer select-none whitespace-nowrap ${
                     socialPlatform === "instagram"
                       ? "bg-[#FDF2F4] text-[#D6336C] border border-[#F9CCD5] shadow-2xs"
                       : "text-[#5A6777] hover:text-[#15202C] hover:bg-[#F6F7F9] border border-transparent"
                   }`}
                 >
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 shrink-0">
                     <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#D6336C]">
                       <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
                     </svg>
@@ -999,11 +1008,11 @@ export default function JobDetailDrawer({
                       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                     </svg>
                   </span>
-                  <span>Instagram &amp; Facebook</span>
+                  <span className="truncate">Instagram &amp; Facebook</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                 <input
                   ref={logoInputRef}
                   type="file"
@@ -1013,7 +1022,7 @@ export default function JobDetailDrawer({
                 />
 
                 {templateLogo ? (
-                  <div className="inline-flex items-center gap-1 rounded-[6px] border border-[#E5C98E] bg-[#FAF4E8] px-2 py-1 shadow-2xs">
+                  <div className="w-full sm:w-auto inline-flex items-center justify-center gap-1 rounded-[6px] border border-[#E5C98E] bg-[#FAF4E8] px-2.5 py-1.5 shadow-2xs">
                     <button
                       type="button"
                       onClick={handleTriggerLogoUpload}
@@ -1041,10 +1050,10 @@ export default function JobDetailDrawer({
                   <button
                     type="button"
                     onClick={handleTriggerLogoUpload}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.76rem] font-semibold rounded-[6px] border border-[#E5C98E] bg-[#FAF4E8] hover:bg-[#F5EAD3] text-[#9C6B12] transition-all cursor-pointer select-none shadow-2xs"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[0.76rem] font-semibold rounded-[6px] border border-[#E5C98E] bg-[#FAF4E8] hover:bg-[#F5EAD3] text-[#9C6B12] transition-all cursor-pointer select-none shadow-2xs whitespace-nowrap"
                     title="Upload company or brand logo for post template"
                   >
-                    <FiUpload className="w-3.5 h-3.5" />
+                    <FiUpload className="w-3.5 h-3.5 shrink-0" />
                     <span>Upload Logo</span>
                   </button>
                 )}
@@ -1053,7 +1062,7 @@ export default function JobDetailDrawer({
                   type="button"
                   onClick={() => handleRegenerateSocial()}
                   disabled={isRegenerating}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.76rem] font-semibold rounded-[6px] border border-[#DCE1E8] bg-white hover:border-[#5A6777] text-[#15202C] transition-all cursor-pointer disabled:opacity-50 select-none shadow-2xs"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[0.76rem] font-semibold rounded-[6px] border border-[#DCE1E8] bg-white hover:border-[#5A6777] text-[#15202C] transition-all cursor-pointer disabled:opacity-50 select-none shadow-2xs whitespace-nowrap"
                   title="Regenerate post content"
                 >
                   <svg
@@ -1076,7 +1085,7 @@ export default function JobDetailDrawer({
             {/* Modal Body */}
             <div
               className={`overflow-y-auto flex-1 flex flex-col gap-3 ${
-                isRegenerating ? "p-0" : "px-5 pt-5 pb-0"
+                isRegenerating ? "p-0" : "px-4 sm:px-5 pt-4 sm:pt-5 pb-0"
               }`}
             >
               {isRegenerating ? (
@@ -1344,23 +1353,23 @@ export default function JobDetailDrawer({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 py-3.5 border-t border-[#DCE1E8] bg-white flex items-center justify-between gap-3 flex-wrap shrink-0">
+            <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-t border-[#DCE1E8] bg-white grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={handleCloseSocialModal}
-                className="border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#15202C] text-[0.82rem] font-semibold px-3.5 py-1.5 rounded-[6px] transition-colors cursor-pointer select-none"
+                className="w-full sm:w-auto inline-flex items-center justify-center border border-[#DCE1E8] bg-white hover:bg-[#F6F7F9] text-[#15202C] text-[0.82rem] font-semibold px-3.5 py-2 sm:py-1.5 rounded-[6px] transition-colors cursor-pointer select-none"
               >
                 Close
               </button>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="contents sm:flex sm:items-center sm:gap-2">
                 <button
                   type="button"
                   disabled={isRegenerating || isDownloadingTemplate}
                   onClick={handleDownloadTemplate}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[6px] border border-[#DCE1E8] bg-white hover:border-[#5A6777] text-[#15202C] font-semibold text-[0.82rem] transition-colors cursor-pointer select-none disabled:opacity-50"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-[6px] border border-[#DCE1E8] bg-white hover:border-[#5A6777] text-[#15202C] font-semibold text-[0.82rem] transition-colors cursor-pointer select-none disabled:opacity-50 whitespace-nowrap"
                 >
-                  <FiDownload className="w-3.5 h-3.5" />
+                  <FiDownload className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {isDownloadingTemplate ? "Downloading..." : "Download Poster"}
                   </span>
@@ -1375,7 +1384,7 @@ export default function JobDetailDrawer({
                       : socialPosts.instagram)
                   }
                   onClick={() => handleCopySocialPost(socialPlatform)}
-                  className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-[6px] font-semibold text-[0.82rem] transition-all cursor-pointer shadow-sm select-none disabled:opacity-50 ${
+                  className={`col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 sm:py-1.5 rounded-[6px] font-semibold text-[0.82rem] transition-all cursor-pointer shadow-sm select-none disabled:opacity-50 whitespace-nowrap ${
                     copiedPlatform === socialPlatform
                       ? "bg-[#24734A] text-white"
                       : socialPlatform === "linkedin"

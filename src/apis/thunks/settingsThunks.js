@@ -123,3 +123,64 @@ export const saveAiSettings = createAsyncThunk(
     }
   }
 );
+
+export const saveAiPrompt = createAsyncThunk(
+  "settings/saveAiPrompt",
+  async ({ extraInstructions = "" }, { getState, rejectWithValue }) => {
+    try {
+      const currentAi = getState()?.settings?.ai || {};
+      const payload = {
+        ...(currentAi.provider ? { provider: currentAi.provider } : {}),
+        ...(currentAi.threshold !== undefined ? { threshold: Number(currentAi.threshold) } : {}),
+        ...(currentAi.strict !== undefined ? { strict: Boolean(currentAi.strict) } : {}),
+        ...(currentAi.dedupe !== undefined ? { dedupe: Boolean(currentAi.dedupe) } : {}),
+        ...(currentAi.dedupeDays !== undefined ? { dedupeDays: Number(currentAi.dedupeDays) } : {}),
+        extraInstructions,
+      };
+      const data = await apiClient.put("/api/settings/ai/", payload);
+      return { payload, data };
+    } catch (err) {
+      return rejectWithValue(err.message || "Failed to save AI prompt");
+    }
+  }
+);
+
+export const revertLatestAiPrompt = createAsyncThunk(
+  "settings/revertLatestAiPrompt",
+  async (_, { rejectWithValue }) => {
+    try {
+      const data = await apiClient.put("/api/settings/ai/", {
+        revertLatest: true,
+      });
+      return { data };
+    } catch (err) {
+      return rejectWithValue(
+        err.message || "Failed to remove latest prompt change"
+      );
+    }
+  }
+);
+
+export const resetAiPrompt = createAsyncThunk(
+  "settings/resetAiPrompt",
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const currentAi = getState()?.settings?.ai || {};
+      const payload = {
+        ...(currentAi.provider ? { provider: currentAi.provider } : {}),
+        ...(currentAi.threshold !== undefined ? { threshold: Number(currentAi.threshold) } : {}),
+        ...(currentAi.strict !== undefined ? { strict: Boolean(currentAi.strict) } : {}),
+        ...(currentAi.dedupe !== undefined ? { dedupe: Boolean(currentAi.dedupe) } : {}),
+        ...(currentAi.dedupeDays !== undefined ? { dedupeDays: Number(currentAi.dedupeDays) } : {}),
+        extraInstructions: "",
+        customPrompt: "",
+      };
+      const data = await apiClient.put("/api/settings/ai/", payload);
+      return { payload, data };
+    } catch (err) {
+      return rejectWithValue(
+        err.message || "Failed to reset prompt to factory default"
+      );
+    }
+  }
+);

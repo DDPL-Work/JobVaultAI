@@ -5,10 +5,6 @@ import {
   updateVault,
   deleteVault,
 } from "../thunks/vaultsThunks";
-import {
-  loadVaultConfigs,
-  saveVaultConfigs,
-} from "../../components/vaults/vaultsData";
 
 function normalizeVault(v) {
   return {
@@ -25,7 +21,7 @@ function normalizeVault(v) {
 }
 
 const initialState = {
-  vaults: loadVaultConfigs(),
+  vaults: [],
   loading: false,
   loaded: false,
   error: null,
@@ -37,7 +33,6 @@ const vaultsSlice = createSlice({
   reducers: {
     setLocalVaults: (state, action) => {
       state.vaults = action.payload;
-      saveVaultConfigs(action.payload);
     },
   },
   extraReducers: (builder) => {
@@ -58,9 +53,7 @@ const vaultsSlice = createSlice({
           ? payload.vaults
           : null;
         if (items) {
-          const normalized = items.map(normalizeVault);
-          state.vaults = normalized;
-          saveVaultConfigs(normalized);
+          state.vaults = items.map(normalizeVault);
         }
       })
       .addCase(fetchVaults.rejected, (state, action) => {
@@ -72,12 +65,10 @@ const vaultsSlice = createSlice({
         const payload = action.payload;
         if (Array.isArray(payload?.vaults)) {
           state.vaults = payload.vaults.map(normalizeVault);
-          saveVaultConfigs(state.vaults);
         } else {
           const created = payload?.vault || payload;
           if (created?.name) {
             state.vaults.push(normalizeVault(created));
-            saveVaultConfigs(state.vaults);
           }
         }
       })
@@ -86,7 +77,6 @@ const vaultsSlice = createSlice({
         const { originalName, data: payload } = action.payload || {};
         if (Array.isArray(payload?.vaults)) {
           state.vaults = payload.vaults.map(normalizeVault);
-          saveVaultConfigs(state.vaults);
         } else {
           const updated = payload?.vault || payload;
           if (updated?.name) {
@@ -96,7 +86,6 @@ const vaultsSlice = createSlice({
                 ? norm
                 : v
             );
-            saveVaultConfigs(state.vaults);
           }
         }
       })
@@ -105,10 +94,8 @@ const vaultsSlice = createSlice({
         const { name: deletedName, data: payload } = action.payload || {};
         if (Array.isArray(payload?.vaults)) {
           state.vaults = payload.vaults.map(normalizeVault);
-          saveVaultConfigs(state.vaults);
         } else if (deletedName) {
           state.vaults = state.vaults.filter((v) => v.name !== deletedName);
-          saveVaultConfigs(state.vaults);
         }
       });
   },

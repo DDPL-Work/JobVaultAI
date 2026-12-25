@@ -136,6 +136,7 @@ export default function ReviewQueue() {
         ) : reviewError && reviewJobs.length === 0 ? (
           <div className="p-4">
             <ErrorFallback
+              variant="review"
               title="Could not load review queue"
               message={reviewError}
               onRetry={() =>

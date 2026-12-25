@@ -17,7 +17,7 @@ export const fetchRecentJobs = createAsyncThunk(
   "dashboard/fetchRecentJobs",
   async (limit = 8, { rejectWithValue }) => {
     try {
-      const data = await apiClient.get(`/api/jobs/?limit=${limit}`);
+      const data = await apiClient.get(`/api/jobs/?limit=${limit}&page_size=${limit}`);
       const items = Array.isArray(data)
         ? data
         : Array.isArray(data?.items)

@@ -28,9 +28,15 @@ export const uploadScreenshots = createAsyncThunk(
       fileList.forEach((file) => {
         formData.append("files", file);
       });
-      formData.append("combine", combine ? "true" : "false");
+      if (combine) {
+        formData.append("combine", "true");
+      }
 
-      const data = await apiClient.post("/api/screenshots/", formData);
+      const combineQuery = combine ? "true" : "false";
+      const data = await apiClient.post(
+        `/api/screenshots/?combine=${combineQuery}`,
+        formData
+      );
       return data;
     } catch (err) {
       return rejectWithValue(err.message || "Failed to upload screenshots");

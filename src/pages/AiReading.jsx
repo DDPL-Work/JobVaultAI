@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { PROVIDERS } from "../components/ai/aiData";
 import AiServiceCard from "../components/ai/AiServiceCard";
 import AiChecksPanel from "../components/ai/AiChecksPanel";
 import AiInstructionsPanel from "../components/ai/AiInstructionsPanel";
@@ -40,7 +39,7 @@ export default function AiReading() {
   useEffect(() => {
     if (savedAi && typeof savedAi === "object") {
       setSettings({
-        provider: savedAi.provider || "openai",
+        provider: savedAi.provider || "",
         threshold: Number(savedAi.threshold ?? 80),
         strict: Boolean(savedAi.strict ?? true),
         dedupe: Boolean(savedAi.dedupe ?? true),
@@ -51,16 +50,17 @@ export default function AiReading() {
   }, [savedAi]);
 
   const dynamicProviders = useMemo(() => {
-    return PROVIDERS.map((p) => {
-      const live = liveProviders?.[p.id];
-      return live
-        ? {
-            ...p,
-            configured: Boolean(live.configured),
-            model: live.model || p.model,
-          }
-        : p;
-    });
+    if (!liveProviders || typeof liveProviders !== "object") return [];
+    return Object.entries(liveProviders)
+      .filter(([id, info]) => id !== "mock" && info && typeof info === "object")
+      .map(([id, info]) => ({
+        id,
+        name: info.name || (id === "openai" ? "OpenAI" : id),
+        description:
+          info.description || (id === "openai" ? "GPT vision model" : "AI vision provider"),
+        configured: Boolean(info.configured),
+        model: info.model || "",
+      }));
   }, [liveProviders]);
 
   const hasUnsavedChanges = useMemo(() => {
@@ -188,45 +188,53 @@ export default function AiReading() {
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                 <div className="flex flex-col gap-2.5">
-                  {dynamicProviders.map((provider) => (
-                    <AiServiceCard
-                      key={provider.id}
-                      provider={provider}
-                      selected={settings.provider === provider.id}
-                      onSelect={handleProviderSelect}
-                    />
-                  ))}
+                  {dynamicProviders.length > 0 ? (
+                    dynamicProviders.map((provider) => (
+                      <AiServiceCard
+                        key={provider.id}
+                        provider={provider}
+                        selected={settings.provider === provider.id}
+                        onSelect={handleProviderSelect}
+                      />
+                    ))
+                  ) : (
+                    <div className="text-[0.82rem] text-[#5A6777] py-4 text-center border border-dashed border-[#DCE1E8] rounded-[6px]">
+                      No AI providers returned by server.
+                    </div>
+                  )}
                 </div>
 
-                <div className="pt-3 border-t border-[#DCE1E8]/80 flex flex-col gap-1.5 text-[0.78rem] text-[#5A6777]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span>Extraction mode</span>
-                    <span className="font-medium text-[#15202C]">
-                      Text-grounded OCR verification
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span>API key status</span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 font-semibold ${
-                        dynamicProviders[0]?.configured
-                          ? "text-[#24734A]"
-                          : "text-[#9A5B00]"
-                      }`}
-                    >
+                {dynamicProviders.length > 0 && (
+                  <div className="pt-3 border-t border-[#DCE1E8]/80 flex flex-col gap-1.5 text-[0.78rem] text-[#5A6777]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Extraction mode</span>
+                      <span className="font-medium text-[#15202C]">
+                        Text-grounded OCR verification
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>API key status</span>
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          dynamicProviders[0]?.configured
-                            ? "bg-[#24734A]"
-                            : "bg-[#9A5B00]"
+                        className={`inline-flex items-center gap-1.5 font-semibold ${
+                          (dynamicProviders.find((p) => p.id === settings.provider) || dynamicProviders[0])?.configured
+                            ? "text-[#24734A]"
+                            : "text-[#9A5B00]"
                         }`}
-                      />
-                      {dynamicProviders[0]?.configured
-                        ? "Configured in server .env"
-                        : "Key missing in server .env"}
-                    </span>
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            (dynamicProviders.find((p) => p.id === settings.provider) || dynamicProviders[0])?.configured
+                              ? "bg-[#24734A]"
+                              : "bg-[#9A5B00]"
+                          }`}
+                        />
+                        {(dynamicProviders.find((p) => p.id === settings.provider) || dynamicProviders[0])?.configured
+                          ? "Configured in server .env"
+                          : "Key missing in server .env"}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 

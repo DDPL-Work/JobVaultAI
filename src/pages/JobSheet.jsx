@@ -28,7 +28,6 @@ import {
   downloadBackendExcel,
   downloadBackendCsv,
   copyToClipboardAsExcel,
-  WORKBOOK_TABS,
 } from "../utils/excelExport";
 import { fetchVaults } from "../apis/thunks/vaultsThunks";
 import { fetchReviewJobs } from "../apis/thunks/jobsThunks";
@@ -265,13 +264,15 @@ export default function JobSheet() {
   const handleDownloadCsv = async () => {
     setExportingCsv(true);
     try {
-      await downloadBackendCsv(filteredJobs, {
+      await downloadBackendCsv({
         search: searchQuery,
         vault: selectedVault,
         source: selectedSource,
         status: selectedStatus,
       });
       toast.success("CSV file downloaded");
+    } catch (err) {
+      toast.error(err?.message || "Failed to export CSV from server");
     } finally {
       setExportingCsv(false);
     }
@@ -281,23 +282,15 @@ export default function JobSheet() {
   const handleDownloadExcel = async () => {
     setExportingExcel(true);
     try {
-      const activeVaultNames = Array.isArray(dynamicVaults)
-        ? dynamicVaults.filter((v) => v.is_active !== false).map((v) => v.name)
-        : [];
-      const hasAccessVaults = activeVaultNames.some((n) =>
-        n.includes("Access Vault")
-      );
-      const tabs = hasAccessVaults
-        ? ["All Jobs", ...activeVaultNames]
-        : WORKBOOK_TABS;
-
-      await downloadBackendExcel(jobs, tabs, {
+      await downloadBackendExcel({
         search: searchQuery,
         vault: selectedVault,
         source: selectedSource,
         status: selectedStatus,
       });
       toast.success("Multi-tab Excel workbook (.xlsx) downloaded");
+    } catch (err) {
+      toast.error(err?.message || "Failed to export Excel workbook from server");
     } finally {
       setExportingExcel(false);
     }
@@ -449,8 +442,8 @@ export default function JobSheet() {
         </div>
       </div>
 
-      {/* Graceful Error Banner if job fetch failed */}
-      {error && !loading && (
+      {/* Graceful Error Banner if job refresh failed while cached items exist */}
+      {error && loaded && !loading && (
         <ErrorFallback
           compact
           title="Could not sync job sheet"
@@ -479,34 +472,48 @@ export default function JobSheet() {
           onScrollRight={() => handleScrollTable("right")}
         />
 
-        {/* Table */}
-        <JobSheetTable
-          jobs={paginatedJobs}
-          loading={loading && !loaded}
-          refreshing={loading && loaded}
-          onRowClick={(job) => setSelectedJob(job)}
-          onRefresh={handleEmptyStateRefresh}
-          scrollContainerRef={tableScrollRef}
-          onScrollStateChange={setTableScrollState}
-        />
+        {error && !loaded && !loading ? (
+          <div className="p-4">
+            <ErrorFallback
+              variant="jobs"
+              title="Could not load job sheet"
+              message={error}
+              onRetry={() => dispatch(fetchJobs(jobsQueryParams))}
+              retrying={loading}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Table */}
+            <JobSheetTable
+              jobs={paginatedJobs}
+              loading={loading && !loaded}
+              refreshing={loading && loaded}
+              onRowClick={(job) => setSelectedJob(job)}
+              onRefresh={handleEmptyStateRefresh}
+              scrollContainerRef={tableScrollRef}
+              onScrollStateChange={setTableScrollState}
+            />
 
-        {/* Pagination Controls */}
-        <JobSheetPagination
-          totalItems={paginationView.total}
-          currentPage={paginationView.page}
-          pageSize={pageSize}
-          totalPages={paginationView.totalPages}
-          hasNext={paginationView.hasNext}
-          hasPrev={paginationView.hasPrev}
-          pageSizeOptions={PAGE_SIZE_OPTIONS}
-          itemLabel="jobs"
-          loading={loading}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={(size) => {
-            setPageSize(size);
-            setCurrentPage(1);
-          }}
-        />
+            {/* Pagination Controls */}
+            <JobSheetPagination
+              totalItems={paginationView.total}
+              currentPage={paginationView.page}
+              pageSize={pageSize}
+              totalPages={paginationView.totalPages}
+              hasNext={paginationView.hasNext}
+              hasPrev={paginationView.hasPrev}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              itemLabel="jobs"
+              loading={loading}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setCurrentPage(1);
+              }}
+            />
+          </>
+        )}
       </div>
 
       {/* Detail Drawer with smooth transitions */}
