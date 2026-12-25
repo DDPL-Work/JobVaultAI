@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { FiX, FiSliders, FiRotateCcw } from "react-icons/fi";
-import { VAULTS, SOURCES, getJobVaults } from "./jobsData";
+import { getJobVaults } from "./jobsData";
 
 export const DEFAULT_ADVANCED_FILTERS = {
   salaryMode: "all", // "all" | "disclosed" | "undisclosed"
@@ -409,8 +409,7 @@ export default function JobFilterModal({
       list.unshift({ name: draft.vault, count: 0 });
     }
     if (list.length === 0) {
-      const fallback = vaultOptions.length > 0 ? vaultOptions : VAULTS;
-      return fallback.map((name) => ({ name, count: 0 }));
+      return vaultOptions.map((name) => ({ name, count: 0 }));
     }
     return list;
   }, [jobs, vaultOptions, draft.vault]);
@@ -428,9 +427,6 @@ export default function JobFilterModal({
 
     if (draft.source && draft.source !== "all" && !counts.has(draft.source)) {
       list.unshift({ name: draft.source, count: 0 });
-    }
-    if (list.length === 0) {
-      return SOURCES.map((name) => ({ name, count: 0 }));
     }
     return list;
   }, [jobs, draft.source]);

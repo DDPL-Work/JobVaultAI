@@ -13,15 +13,19 @@ export function SkeletonBox({ className = "" }) {
 
 export function DashboardKpiSkeleton() {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 min-[1101px]:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 xl:gap-4 2xl:gap-5 items-stretch">
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
-          className="p-[14px_16px] rounded-[8px] bg-white border border-[#DCE1E8] flex flex-col gap-2.5"
+          className={`p-3 xl:p-[14px_16px] 2xl:p-[18px_20px] rounded-[8px] bg-white border border-[#DCE1E8] flex flex-col justify-between gap-2.5 h-full ${
+            i === 4 ? "min-[460px]:max-md:col-span-2" : ""
+          }`}
         >
           <SkeletonBox className="h-3 w-28" />
-          <SkeletonBox className="h-7 w-14 rounded-[6px]" />
-          <SkeletonBox className="h-3 w-24" />
+          <div className="flex flex-col gap-1.5 pt-1">
+            <SkeletonBox className="h-7 w-14 rounded-[6px]" />
+            <SkeletonBox className="h-3 w-24" />
+          </div>
         </div>
       ))}
     </div>

@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useSelector } from "react-redux";
-import { VAULTS, SOURCES } from "./jobsData";
 
 export default function JobSheetToolbar({
   searchQuery,
@@ -17,21 +16,40 @@ export default function JobSheetToolbar({
   onScrollLeft,
   onScrollRight,
 }) {
-  const { vaults: liveVaults, loaded: vaultsLoaded } = useSelector(
-    (state) => state.vaults || {}
-  );
+  const { vaults: liveVaults } = useSelector((state) => state.vaults || {});
+  const { items: liveJobs } = useSelector((state) => state.jobs || {});
+  const { stats } = useSelector((state) => state.dashboard || {});
 
   const allVaults = useMemo(() => {
     const activeNames = Array.isArray(liveVaults)
       ? liveVaults.filter((v) => v.is_active !== false).map((v) => v.name)
       : [];
-    const baseList =
-      vaultsLoaded || activeNames.length > 0 ? activeNames : VAULTS;
+    const baseList = [...activeNames];
     if (selectedVault && selectedVault !== "all" && !baseList.includes(selectedVault)) {
-      return [...baseList, selectedVault];
+      baseList.push(selectedVault);
     }
     return Array.from(new Set(baseList));
-  }, [liveVaults, vaultsLoaded, selectedVault]);
+  }, [liveVaults, selectedVault]);
+
+  const allSources = useMemo(() => {
+    const set = new Set();
+    if (Array.isArray(stats?.bySource)) {
+      stats.bySource.forEach((s) => {
+        const name = s?.source || s?.name;
+        if (name) set.add(name);
+      });
+    }
+    if (Array.isArray(liveJobs)) {
+      liveJobs.forEach((j) => {
+        const src = j?.source_app || j?.source;
+        if (src) set.add(src);
+      });
+    }
+    if (selectedSource && selectedSource !== "all") {
+      set.add(selectedSource);
+    }
+    return Array.from(set);
+  }, [stats, liveJobs, selectedSource]);
 
   const statusTabs = [
     { key: "all", label: "All" },
@@ -77,7 +95,7 @@ export default function JobSheetToolbar({
             className="border border-[#DCE1E8] bg-white rounded-[6px] px-2 py-1.5 text-[0.78rem] sm:text-[0.8rem] text-[#15202C] w-full sm:w-[110px] xl:w-[118px] min-w-0 truncate focus:outline-none focus:border-[#9C6B12] cursor-pointer"
           >
             <option value="all">All sources</option>
-            {SOURCES.map((source) => (
+            {allSources.map((source) => (
               <option key={source} value={source}>
                 {source}
               </option>

@@ -9,6 +9,8 @@ import {
   FiCopy,
   FiAlertCircle,
 } from "react-icons/fi";
+import { LuSparkles } from "react-icons/lu";
+import AiPromptModal from "../components/dashboard/AiPromptModal";
 import JobDetailDrawer from "../components/jobs/JobDetailDrawer";
 import ScreenshotLightbox from "../components/screenshots/ScreenshotLightbox";
 import ErrorFallback from "../components/common/ErrorFallback";
@@ -59,38 +61,47 @@ function KpiCard({
   iconClassName = "bg-[#F6F7F9] border-[#DCE1E8] text-[#5A6777]",
   isAttn = false,
   isBad = false,
+  className = "",
 }) {
   const cardContent = (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[0.7rem] uppercase tracking-[0.08em] font-semibold text-[#5A6777] leading-snug pt-0.5">
-          {label}
-        </span>
+      <div className="flex items-center justify-between gap-1.5 xl:gap-2 min-w-0">
+        <TruncatedText
+          as="span"
+          text={label}
+          className="text-[0.63rem] xl:text-[0.68rem] 2xl:text-[0.74rem] uppercase tracking-[0.04em] xl:tracking-[0.06em] font-semibold text-[#5A6777] leading-none whitespace-nowrap truncate min-w-0"
+        />
         {Icon && (
           <span
-            className={`w-7 h-7 rounded-[6px] border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconClassName}`}
+            className={`w-6 h-6 xl:w-7 xl:h-7 2xl:w-8 2xl:h-8 rounded-[6px] border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconClassName}`}
             aria-hidden="true"
           >
-            <Icon className="w-3.5 h-3.5" />
+            <Icon className="w-3 h-3 xl:w-3.5 xl:h-3.5 2xl:w-4 2xl:h-4" />
           </span>
         )}
       </div>
-      <span
-        className={`font-['Bricolage_Grotesque',sans-serif] text-[1.8rem] font-bold tabular-nums leading-[1.1] ${
-          isAttn ? "text-[#9A5B00]" : isBad ? "text-[#A8281F]" : "text-[#15202C]"
-        }`}
-      >
-        {value}
-      </span>
-      <span className="text-[0.78rem] text-[#5A6777]">{description}</span>
+      <div className="flex flex-col gap-1 mt-auto pt-1 min-w-0">
+        <span
+          className={`font-['Bricolage_Grotesque',sans-serif] text-[1.55rem] sm:text-[1.7rem] xl:text-[1.8rem] 2xl:text-[2.05rem] font-bold tabular-nums leading-[1.1] whitespace-nowrap ${
+            isAttn ? "text-[#9A5B00]" : isBad ? "text-[#A8281F]" : "text-[#15202C]"
+          }`}
+        >
+          {value}
+        </span>
+        <TruncatedText
+          as="span"
+          text={description}
+          className="text-[0.71rem] xl:text-[0.76rem] 2xl:text-[0.82rem] text-[#5A6777] leading-snug whitespace-nowrap truncate block min-w-0"
+        />
+      </div>
     </>
   );
 
-  const baseClasses = `group p-[14px_16px] rounded-[8px] flex flex-col gap-1 transition-all duration-300 ease-out ${
+  const baseClasses = `group h-full min-w-0 p-3 xl:p-[14px_16px] 2xl:p-[18px_20px] rounded-[8px] flex flex-col justify-between gap-2 transition-all duration-300 ease-out ${
     isAttn
       ? "bg-[#FBEBCF] border border-transparent"
       : "bg-white border border-[#DCE1E8] hover:border-[#5A6777]"
-  }`;
+  } ${className}`;
 
   if (to) {
     return (
@@ -157,6 +168,8 @@ function SourceTag({ source }) {
   );
 }
 
+const RECENT_JOBS_LIMIT = 10;
+
 /**
  * Main Dashboard Page
  */
@@ -184,6 +197,7 @@ export default function Dashboard() {
 
   const [selectedJob, setSelectedJob] = useState(null);
   const [zoomImage, setZoomImage] = useState(null);
+  const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [barsReady, setBarsReady] = useState(false);
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const [recentScrollState, setRecentScrollState] = useState({
@@ -240,12 +254,12 @@ export default function Dashboard() {
 
   const handleRetryDashboard = () => {
     dispatch(fetchDashboardStats());
-    dispatch(fetchRecentJobs(8));
+    dispatch(fetchRecentJobs(RECENT_JOBS_LIMIT));
   };
 
   useEffect(() => {
     dispatch(fetchDashboardStats());
-    dispatch(fetchRecentJobs(8));
+    dispatch(fetchRecentJobs(RECENT_JOBS_LIMIT));
   }, [dispatch]);
 
   // Trigger smooth bar fill animation from 0% once live stats arrive
@@ -313,13 +327,13 @@ export default function Dashboard() {
           : "Job status updated"
       );
       dispatch(fetchDashboardStats());
-      dispatch(fetchRecentJobs(8));
+      dispatch(fetchRecentJobs(RECENT_JOBS_LIMIT));
     } catch (err) {
       toast.error(
         (typeof err === "string" ? err : err?.message) ||
           "Failed to update job status"
       );
-      dispatch(fetchRecentJobs(8));
+      dispatch(fetchRecentJobs(RECENT_JOBS_LIMIT));
       throw err;
     }
   };
@@ -334,7 +348,7 @@ export default function Dashboard() {
       setSelectedJob(nextJob);
       toast.success("Job updated successfully");
       dispatch(fetchDashboardStats());
-      dispatch(fetchRecentJobs(8));
+      dispatch(fetchRecentJobs(RECENT_JOBS_LIMIT));
       return nextJob;
     } catch (err) {
       toast.error(
@@ -370,6 +384,14 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex items-center justify-end gap-2.5 flex-wrap shrink-0 ml-auto">
+          <button
+            type="button"
+            onClick={() => setPromptModalOpen(true)}
+            className="border border-[#DCE1E8] bg-white text-[#15202C] hover:border-[#9C6B12] rounded-[6px] px-3.5 py-1.5 font-semibold text-[0.85rem] inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer select-none"
+          >
+            <LuSparkles className="w-3.5 h-3.5 text-[#9C6B12]" />
+            <span>AI Prompt</span>
+          </button>
           <Link
             to="/jobs"
             className="border border-[#DCE1E8] bg-white text-[#15202C] hover:border-[#5A6777] rounded-[6px] px-3.5 py-1.5 font-semibold text-[0.85rem] inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer select-none"
@@ -397,18 +419,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Online Demo Banner */}
-      {/* <div className="bg-[#FBEBCF] border border-transparent rounded-[6px] p-[12px_14px] text-[0.85rem] flex items-start gap-3 text-[#15202C]">
-        <b className="text-[#9A5B00] font-bold shrink-0">Online demo</b>
-        <span>
-          This page runs in your browser with sample data, so any screenshot you add gets a sample
-          job. The installed version reads real screenshots with Gemini or OpenAI and saves to a
-          database.
-        </span>
-      </div> */}
-
-      {/* Graceful Error Fallback Banner if live sync failed */}
-      {error && !loadingStats && (
+      {/* Graceful Error Fallback Banner if live refresh failed while cached stats exist */}
+      {error && statsLoaded && !loadingStats && (
         <ErrorFallback
           compact
           title="Could not refresh dashboard"
@@ -418,63 +430,73 @@ export default function Dashboard() {
         />
       )}
 
-      {/* KPI Cards Grid */}
-      {loadingStats && !statsLoaded ? (
-        <DashboardKpiSkeleton />
+      {error && !statsLoaded && !loadingStats ? (
+        <ErrorFallback
+          title="Could not load dashboard"
+          message={error}
+          onRetry={handleRetryDashboard}
+          retrying={loadingStats || loadingJobs}
+        />
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 min-[1101px]:grid-cols-5 gap-4">
-          <KpiCard
-            to="/inbox"
-            label="Screenshots this week"
-            value={STATS.screenshotsWeek}
-            description={`${STATS.screenshots} in total`}
-            icon={FiImage}
-            iconClassName="bg-[#FAF4E8] border-[#F0DFB8] text-[#9C6B12]"
-          />
-          <KpiCard
-            to="/jobs"
-            label="Jobs in sheet"
-            value={STATS.inSheet}
-            description={`${STATS.addedToday} added today`}
-            icon={FiFileText}
-            iconClassName="bg-[#DCF0E3]/70 border-[#BCE2CA] text-[#24734A]"
-          />
-          <KpiCard
-            to="/review"
-            label="Needs your review"
-            value={STATS.review}
-            description={`Unclear or below ${STATS.threshold}% confidence`}
-            isAttn={STATS.review > 0}
-            icon={FiAlertTriangle}
-            iconClassName={
-              STATS.review > 0
-                ? "bg-white/80 border-[#E8C078] text-[#9A5B00]"
-                : "bg-[#FAF4E8] border-[#EFE2C6] text-[#9A5B00]"
-            }
-          />
-          <KpiCard
-            label="Duplicates skipped"
-            value={STATS.duplicates}
-            description="Same job shared again"
-            icon={FiCopy}
-            iconClassName="bg-[#EDF3FA] border-[#D0E0F2] text-[#235F8C]"
-          />
-          <KpiCard
-            to="/inbox"
-            label="Failed to read"
-            value={STATS.failed}
-            description={STATS.failed ? "Open to retry" : "Nothing failed"}
-            isBad={STATS.failed > 0}
-            icon={FiAlertCircle}
-            iconClassName="bg-[#FDF2F2] border-[#F5C2C0] text-[#A8281F]"
-          />
-        </div>
-      )}
+        <>
+          {/* KPI Cards Grid */}
+          {loadingStats && !statsLoaded ? (
+            <DashboardKpiSkeleton />
+          ) : (
+            <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 xl:gap-4 2xl:gap-5 items-stretch">
+              <KpiCard
+                to="/inbox"
+                label="Screenshots this week"
+                value={STATS.screenshotsWeek}
+                description={`${STATS.screenshots} in total`}
+                icon={FiImage}
+                iconClassName="bg-[#FAF4E8] border-[#F0DFB8] text-[#9C6B12]"
+              />
+              <KpiCard
+                to="/jobs"
+                label="Jobs in sheet"
+                value={STATS.inSheet}
+                description={`${STATS.addedToday} added today`}
+                icon={FiFileText}
+                iconClassName="bg-[#DCF0E3]/70 border-[#BCE2CA] text-[#24734A]"
+              />
+              <KpiCard
+                to="/review"
+                label="Needs your review"
+                value={STATS.review}
+                description={`Unclear or below ${STATS.threshold}% confidence`}
+                isAttn={STATS.review > 0}
+                icon={FiAlertTriangle}
+                iconClassName={
+                  STATS.review > 0
+                    ? "bg-white/80 border-[#E8C078] text-[#9A5B00]"
+                    : "bg-[#FAF4E8] border-[#EFE2C6] text-[#9A5B00]"
+                }
+              />
+              <KpiCard
+                label="Duplicates skipped"
+                value={STATS.duplicates}
+                description="Same job shared again"
+                icon={FiCopy}
+                iconClassName="bg-[#EDF3FA] border-[#D0E0F2] text-[#235F8C]"
+              />
+              <KpiCard
+                to="/inbox"
+                label="Failed to read"
+                value={STATS.failed}
+                description={STATS.failed ? "Open to retry" : "Nothing failed"}
+                isBad={STATS.failed > 0}
+                icon={FiAlertCircle}
+                iconClassName="bg-[#FDF2F2] border-[#F5C2C0] text-[#A8281F]"
+                className="min-[460px]:max-md:col-span-2"
+              />
+            </div>
+          )}
 
-      {/* Main 2-Column Split */}
-      <div className="grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-2.5">
+          {/* Main 2-Column Split */}
+          <div className="grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-2.5">
         {/* Left Column: Latest Jobs Table */}
-        <div className="bg-white border border-[#DCE1E8] rounded-[8px] overflow-hidden">
+        <div className="bg-white border border-[#DCE1E8] rounded-[8px] overflow-hidden min-w-0 flex flex-col">
           <div className="flex items-center justify-between p-[14px_16px] border-b border-[#DCE1E8] flex-wrap gap-2.5">
             <h2 className="font-['Bricolage_Grotesque',sans-serif] text-[1.08rem] font-bold text-[#15202C] tracking-[-0.01em] m-0">
               Latest jobs
@@ -486,84 +508,90 @@ export default function Dashboard() {
               >
                 Open job sheet
               </Link>
-              <div
-                className="inline-flex items-center shrink-0 border border-[#DCE1E8] rounded-[6px] bg-white overflow-hidden"
-                role="group"
-                aria-label="Scroll latest jobs horizontally"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleScrollRecentJobs("left")}
-                  disabled={!recentScrollState.canScrollLeft}
-                  aria-label="Scroll latest jobs left"
-                  title="Scroll list left"
-                  className={`w-7 h-[29px] flex items-center justify-center border-r border-[#DCE1E8] transition-colors ${
-                    recentScrollState.canScrollLeft
-                      ? "text-[#15202C] bg-white hover:bg-[#F6F7F9] cursor-pointer"
-                      : "text-[#B0BAC5] bg-[#F8FAFC] cursor-not-allowed"
-                  }`}
+              {(recentScrollState.canScrollLeft || recentScrollState.canScrollRight) && (
+                <div
+                  className="inline-flex items-center shrink-0 border border-[#DCE1E8] rounded-[6px] bg-white overflow-hidden"
+                  role="group"
+                  aria-label="Scroll latest jobs horizontally"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.2]"
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    onClick={() => handleScrollRecentJobs("left")}
+                    disabled={!recentScrollState.canScrollLeft}
+                    aria-label="Scroll latest jobs left"
+                    title="Scroll list left"
+                    className={`w-7 h-[29px] flex items-center justify-center border-r border-[#DCE1E8] transition-colors ${
+                      recentScrollState.canScrollLeft
+                        ? "text-[#15202C] bg-white hover:bg-[#F6F7F9] cursor-pointer"
+                        : "text-[#B0BAC5] bg-[#F8FAFC] cursor-not-allowed"
+                    }`}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M15 18l-6-6 6-6"
-                    />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleScrollRecentJobs("right")}
-                  disabled={!recentScrollState.canScrollRight}
-                  aria-label="Scroll latest jobs right"
-                  title="Scroll list right"
-                  className={`w-7 h-[29px] flex items-center justify-center transition-colors ${
-                    recentScrollState.canScrollRight
-                      ? "text-[#15202C] bg-white hover:bg-[#F6F7F9] cursor-pointer"
-                      : "text-[#B0BAC5] bg-[#F8FAFC] cursor-not-allowed"
-                  }`}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.2]"
-                    aria-hidden="true"
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.2]"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15 18l-6-6 6-6"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleScrollRecentJobs("right")}
+                    disabled={!recentScrollState.canScrollRight}
+                    aria-label="Scroll latest jobs right"
+                    title="Scroll list right"
+                    className={`w-7 h-[29px] flex items-center justify-center transition-colors ${
+                      recentScrollState.canScrollRight
+                        ? "text-[#15202C] bg-white hover:bg-[#F6F7F9] cursor-pointer"
+                        : "text-[#B0BAC5] bg-[#F8FAFC] cursor-not-allowed"
+                    }`}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M9 18l6-6-6-6"
-                    />
-                  </svg>
-                </button>
-              </div>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="w-3.5 h-3.5 stroke-current fill-none stroke-[2.2]"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 18l6-6-6-6"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
           {loadingJobs && recentJobs.length === 0 ? (
-            <DashboardTableSkeleton rows={6} />
+            <DashboardTableSkeleton rows={8} />
           ) : (
             <div
               ref={recentJobsScrollRef}
               onScroll={syncRecentScrollState}
-              className="w-full overflow-x-auto"
+              className="flex-1 min-h-0 flex flex-col w-full overflow-x-auto sm:overflow-x-hidden"
             >
-              <table className="w-full min-w-[650px] border-collapse text-[0.84rem]">
+              <table
+                className={`w-full min-w-[540px] sm:min-w-0 sm:table-fixed border-collapse text-[0.84rem] [&_tbody_tr:last-child_td]:border-b-0 ${
+                  recentJobs.length >= 6 ? "flex-1 h-full" : ""
+                }`}
+              >
                 <thead>
                   <tr className="bg-[#F6F7F9]">
-                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap">
+                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap w-auto">
                       Job
                     </th>
-                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap">
+                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap sm:w-[155px] lg:w-[175px]">
                       Vault
                     </th>
-                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap">
+                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap sm:w-[95px] lg:w-[105px]">
                       Source
                     </th>
-                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap">
+                    <th className="text-left text-[0.7rem] uppercase tracking-[0.07em] text-[#5A6777] font-semibold p-[9px_12px] border-b border-[#DCE1E8] whitespace-nowrap sm:w-[115px] lg:w-[122px]">
                       Status
                     </th>
                   </tr>
@@ -582,29 +610,33 @@ export default function Dashboard() {
                           onClick={() => setSelectedJob(job)}
                           className="hover:bg-[#F6F7F9] transition-colors duration-300 ease-out cursor-pointer"
                         >
-                          <td className="p-[10px_12px] border-b border-[#DCE1E8] align-middle whitespace-nowrap">
-                            <b className="font-semibold block text-[#15202C] leading-snug whitespace-nowrap">
-                              {job.title || "—"}
-                            </b>
-                            <span className="block text-[0.78rem] text-[#5A6777] mt-0.5 leading-snug whitespace-nowrap">
-                              {companyLocation || "—"}
-                            </span>
+                          <td className="p-[10px_12px] border-b border-[#DCE1E8] align-middle min-w-0">
+                            <TruncatedText
+                              as="b"
+                              text={job.title || "—"}
+                              className="font-semibold block text-[#15202C] leading-snug truncate"
+                            />
+                            <TruncatedText
+                              as="span"
+                              text={companyLocation || "—"}
+                              className="block text-[0.78rem] text-[#5A6777] mt-0.5 leading-snug truncate"
+                            />
                           </td>
-                          <td className="p-[10px_12px] border-b border-[#DCE1E8]">
-                            <div className="flex items-center gap-1 flex-wrap">
+                          <td className="p-[10px_12px] border-b border-[#DCE1E8] align-middle min-w-0">
+                            <div className="flex items-center gap-1 flex-wrap min-w-0">
                               {getJobVaults(job).map((v) => {
                                 const isRemote = v.toLowerCase().includes("remote");
                                 return (
-                                  <span
+                                  <TruncatedText
                                     key={v}
-                                    className={`text-[0.74rem] font-semibold border rounded-[4px] px-[7px] py-[1px] whitespace-nowrap ${
+                                    as="span"
+                                    text={v}
+                                    className={`text-[0.74rem] font-semibold border rounded-[4px] px-[7px] py-[1px] max-w-full truncate ${
                                       isRemote
                                         ? "border-[#B5D4F4] bg-[#EAF2FB] text-[#1E568B]"
                                         : "border-[#DCE1E8] bg-[#F6F7F9] text-[#15202C]"
                                     }`}
-                                  >
-                                    {v}
-                                  </span>
+                                  />
                                 );
                               })}
                             </div>
@@ -632,10 +664,25 @@ export default function Dashboard() {
               </table>
             </div>
           )}
+
+          {recentJobs.length > 0 && (
+            <div className="mt-auto shrink-0 border-t border-[#DCE1E8] bg-[#F6F7F9]/70 px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-[0.76rem] text-[#5A6777]">
+              <span>
+                Showing latest <b className="font-semibold text-[#15202C]">{recentJobs.length}</b>{" "}
+                {recentJobs.length === 1 ? "job" : "jobs"}
+              </span>
+              <Link
+                to="/jobs"
+                className="font-semibold text-[#9C6B12] hover:underline whitespace-nowrap"
+              >
+                View all in job sheet →
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Vaults, 14-Day Spark, and Sources */}
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 min-w-0">
           {/* Jobs per Vault */}
           <div className="bg-white border border-[#DCE1E8] rounded-[8px]">
             <div className="flex items-center justify-between p-[14px_16px] border-b border-[#DCE1E8]">
@@ -786,6 +833,8 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Slide-over Job Detail Drawer with smooth transitions */}
       <JobDetailDrawer
@@ -804,6 +853,12 @@ export default function Dashboard() {
       <ScreenshotLightbox
         imageSrc={zoomImage}
         onClose={() => setZoomImage(null)}
+      />
+
+      {/* AI Screenshot Reading Prompt Modal */}
+      <AiPromptModal
+        isOpen={promptModalOpen}
+        onClose={() => setPromptModalOpen(false)}
       />
     </div>
   );

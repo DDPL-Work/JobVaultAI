@@ -1,4 +1,23 @@
 import { FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
+import dashboardIllustration from "../../assets/error-fallback-illustration.png";
+import screenshotsIllustration from "../../assets/error-screenshots.png";
+import jobsIllustration from "../../assets/error-jobs.png";
+import vaultsIllustration from "../../assets/error-vaults.png";
+import reviewIllustration from "../../assets/error-review.png";
+import rulesIllustration from "../../assets/error-rules.png";
+import columnsIllustration from "../../assets/error-columns.png";
+import activityIllustration from "../../assets/error-activity.png";
+
+const ERROR_ILLUSTRATIONS = {
+  dashboard: dashboardIllustration,
+  screenshots: screenshotsIllustration,
+  jobs: jobsIllustration,
+  vaults: vaultsIllustration,
+  review: reviewIllustration,
+  rules: rulesIllustration,
+  columns: columnsIllustration,
+  activity: activityIllustration,
+};
 
 /**
  * Reusable Graceful Error Fallback Card / Banner with Retry Action
@@ -9,7 +28,10 @@ export default function ErrorFallback({
   onRetry,
   compact = false,
   retrying = false,
+  variant = "dashboard",
 }) {
+  const illustrationSrc =
+    ERROR_ILLUSTRATIONS[variant] || ERROR_ILLUSTRATIONS.dashboard;
   if (compact) {
     return (
       <div
@@ -40,13 +62,16 @@ export default function ErrorFallback({
   return (
     <div
       role="alert"
-      className="py-12 px-5 text-center flex flex-col items-center justify-center gap-2.5 bg-white border border-[#DCE1E8] rounded-[8px] animate-in fade-in duration-200"
+      className="py-10 px-5 text-center flex flex-col items-center justify-center gap-3 bg-white border border-[#DCE1E8] rounded-[8px] animate-in fade-in duration-200"
     >
-      <div className="w-10 h-10 rounded-full bg-[#FDF4F4] border border-[#F5C2C0] flex items-center justify-center text-[#A8281F]">
-        <FiAlertTriangle className="w-5 h-5" />
-      </div>
+      <img
+        src={illustrationSrc}
+        alt={title}
+        className="w-[125px] sm:w-[140px] max-h-[125px] h-auto object-contain select-none"
+        draggable={false}
+      />
       <div className="flex flex-col gap-1 max-w-md">
-        <b className="text-[#15202C] text-[0.98rem] font-semibold">{title}</b>
+        <b className="text-[#15202C] text-[1rem] font-semibold">{title}</b>
         <span className="text-[0.82rem] text-[#5A6777] leading-relaxed">
           {message}
         </span>

@@ -75,7 +75,7 @@ export function formatClientJobId(
  * - Non-Remote Domestic -> [<Experience Tier Vault>] (0-5, 5-10, 10-15, 15+)
  */
 export function getJobVaults(job) {
-  if (!job) return ["Early Career Access Vault"];
+  if (!job) return [];
   if (Array.isArray(job.vaults) && job.vaults.length > 0) {
     return job.vaults;
   }

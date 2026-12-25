@@ -5,7 +5,6 @@ import VaultTierRow from "../components/rules/VaultTierRow";
 import VaultRuleTester from "../components/rules/VaultRuleTester";
 import ErrorFallback from "../components/common/ErrorFallback";
 import { VaultRulesSkeleton } from "../components/common/LoadingSkeletons";
-import { computeDualVaults } from "../components/jobs/jobsData";
 import {
   fetchSettings,
   saveVaultRules,
@@ -23,6 +22,7 @@ export default function VaultRules() {
     savingRules,
     testingRule,
     testResultVaults,
+    testRuleError,
     error,
   } = useSelector((state) => state.settings);
 
@@ -74,9 +74,9 @@ export default function VaultRules() {
     );
   }, [loaded, remoteVault, globalVault, homeCountry, tiers, savedRules]);
 
-  // Debounced live backend rule test (POST /api/rules/test/) when rules are synced
+  // Debounced live backend rule test (POST /api/rules/test/)
   useEffect(() => {
-    if (!loaded || hasUnsavedChanges) return;
+    if (!loaded) return;
     const timer = setTimeout(() => {
       dispatch(
         testVaultRule({
@@ -94,7 +94,6 @@ export default function VaultRules() {
   }, [
     dispatch,
     loaded,
-    hasUnsavedChanges,
     testCountry,
     testMode,
     testExp,
@@ -142,23 +141,9 @@ export default function VaultRules() {
     );
   };
 
-  // Client-side Dual-Routing calculation (used for unsaved drafts + offline fallback)
-  const localComputedVaults = useMemo(() => {
-    return computeDualVaults({
-      country: testCountry,
-      workMode: testMode,
-      expMin: testExp,
-      tiers,
-      remoteVault,
-      globalVault,
-      homeCountry,
-    });
-  }, [testCountry, testMode, testExp, remoteVault, globalVault, homeCountry, tiers]);
-
-  const displayedVaults =
-    !hasUnsavedChanges && Array.isArray(testResultVaults) && testResultVaults.length > 0
-      ? testResultVaults
-      : localComputedVaults;
+  const displayedVaults = Array.isArray(testResultVaults)
+    ? testResultVaults
+    : [];
 
   const handleSaveRules = async () => {
     if (!homeCountry.trim() || !remoteVault.trim() || !globalVault.trim()) {
@@ -244,6 +229,7 @@ export default function VaultRules() {
         <VaultRulesSkeleton />
       ) : error && !loaded ? (
         <ErrorFallback
+          variant="rules"
           title="Could not load vault rules"
           message={error}
           onRetry={() => dispatch(fetchSettings())}
@@ -348,6 +334,7 @@ export default function VaultRules() {
             onExpMinChange={setTestExp}
             computedVaults={displayedVaults}
             testing={testingRule}
+            testError={testRuleError}
           />
         </div>
       )}

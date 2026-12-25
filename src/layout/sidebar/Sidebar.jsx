@@ -22,6 +22,7 @@ function SidebarNavItem({
   isCollapsed = false,
   onNavigate,
 }) {
+  const [tooltipPos, setTooltipPos] = useState(null);
   const showBadge =
     badgeCount !== undefined &&
     badgeCount !== null &&
@@ -31,22 +32,36 @@ function SidebarNavItem({
       ? "bg-[#235F8C] text-white"
       : "bg-[#9C6B12] text-white";
 
+  const handleShowTooltip = (e) => {
+    if (!isCollapsed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltipPos({
+      top: rect.top + rect.height / 2,
+      left: rect.right + 12,
+    });
+  };
+
+  const handleHideTooltip = () => {
+    setTooltipPos(null);
+  };
+
   return (
     <NavLink
       to={to}
       end={end}
-      title={label}
-      onClick={onNavigate}
+      title={isCollapsed ? label : undefined}
+      onClick={(e) => {
+        handleHideTooltip();
+        onNavigate?.(e);
+      }}
+      onMouseEnter={handleShowTooltip}
+      onMouseLeave={handleHideTooltip}
+      onFocus={handleShowTooltip}
+      onBlur={handleHideTooltip}
       className={({ isActive }) =>
-        `group relative flex items-center ${
-          isCollapsed
-            ? "justify-center w-full h-[33px] px-0"
-            : "gap-2.5 px-2.5 py-1.5"
-        } rounded-[6px] text-[0.84rem] font-medium transition-all select-none ${
+        `group relative flex items-center h-[34px] px-[15px] rounded-[6px] text-[0.84rem] font-medium transition-colors duration-200 select-none ${
           isActive
-            ? isCollapsed
-              ? "bg-[#26333F] text-white shadow-[inset_3px_0_0_#9C6B12]"
-              : "bg-[#26333F] text-white shadow-[inset_3px_0_0_#9C6B12]"
+            ? "bg-[#26333F] text-white shadow-[inset_3px_0_0_#9C6B12]"
             : "text-[#C9D2DD] hover:bg-[#26333F] hover:text-white"
         }`
       }
@@ -54,10 +69,8 @@ function SidebarNavItem({
       <div className="relative flex items-center justify-center shrink-0">
         <svg
           viewBox="0 0 24 24"
-          className={`${
-            isCollapsed ? "w-[18px] h-[18px]" : "w-4 h-4"
-          } shrink-0 stroke-current fill-none transition-all`}
-          strokeWidth={isCollapsed ? "1.9" : "1.7"}
+          className="w-[18px] h-[18px] shrink-0 stroke-current fill-none"
+          strokeWidth={isCollapsed ? "1.85" : "1.75"}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -65,34 +78,43 @@ function SidebarNavItem({
         </svg>
 
         {/* Collapsed Badge Pill overlaid on icon */}
-        {isCollapsed && showBadge && (
+        {showBadge && (
           <span
-            className={`hidden min-[901px]:flex absolute -top-1 -right-2 font-['IBM_Plex_Mono',monospace] text-[0.6rem] min-w-[14px] h-[14px] items-center justify-center rounded-full px-0.5 font-bold leading-none shadow-sm ${badgeClasses}`}
+            className={`hidden min-[901px]:flex absolute -top-1.5 -right-2 font-['IBM_Plex_Mono',monospace] text-[0.6rem] min-w-[14px] h-[14px] items-center justify-center rounded-full px-0.5 font-bold leading-none shadow-sm transition-[opacity,transform] duration-200 ${badgeClasses} ${
+              isCollapsed
+                ? "opacity-100 scale-100 delay-100"
+                : "opacity-0 scale-75 pointer-events-none"
+            }`}
           >
             {badgeCount}
           </span>
         )}
       </div>
 
-      {/* Expanded Label and Badge */}
-      {!isCollapsed && (
-        <>
-          <span className="truncate">{label}</span>
-          {showBadge && (
-            <span
-              className={`ml-auto font-['IBM_Plex_Mono',monospace] text-[0.7rem] min-w-[20px] h-[18px] inline-flex items-center justify-center rounded-full px-1.5 font-bold leading-none shrink-0 ${badgeClasses}`}
-            >
-              {badgeCount}
-            </span>
-          )}
-        </>
-      )}
+      {/* Expanded Label and Badge (fades & clips cleanly without mid-transition truncation) */}
+      <div
+        className={`flex-1 min-w-0 flex items-center gap-2 ml-2.5 overflow-hidden transition-opacity duration-200 ${
+          isCollapsed ? "opacity-0 pointer-events-none" : "opacity-100 delay-75"
+        }`}
+      >
+        <span className="whitespace-nowrap">{label}</span>
+        {showBadge && (
+          <span
+            className={`ml-auto font-['IBM_Plex_Mono',monospace] text-[0.7rem] min-w-[20px] h-[18px] inline-flex items-center justify-center rounded-full px-1.5 font-bold leading-none shrink-0 ${badgeClasses}`}
+          >
+            {badgeCount}
+          </span>
+        )}
+      </div>
 
       {/* Floating Hover Tooltip on Desktop when Collapsed */}
-      {isCollapsed && (
-        <span className="hidden min-[901px]:group-hover:flex absolute left-full ml-3 px-2.5 py-1.5 bg-[#15202C] text-white text-[0.8rem] font-medium rounded-[6px] shadow-[0_6px_20px_rgba(0,0,0,0.45)] border border-[#26333F] whitespace-nowrap z-50 items-center gap-2 pointer-events-none animate-in fade-in duration-150">
+      {isCollapsed && tooltipPos && (
+        <span
+          style={{ top: tooltipPos.top, left: tooltipPos.left }}
+          className="hidden min-[901px]:flex fixed -translate-y-1/2 px-2.5 py-1.5 bg-[#15202C] text-white text-[0.8rem] font-medium rounded-[6px] shadow-[0_6px_20px_rgba(0,0,0,0.45)] border border-[#26333F] whitespace-nowrap z-50 items-center gap-2 pointer-events-none"
+        >
           <span>{label}</span>
-          {badgeCount !== undefined && badgeCount !== null && badgeCount > 0 && (
+          {showBadge && (
             <span
               className={`font-['IBM_Plex_Mono',monospace] text-[0.65rem] rounded-full px-1.5 py-0.2 leading-tight ${badgeClasses}`}
             >
@@ -110,14 +132,23 @@ function SidebarNavItem({
  */
 function SidebarNavGroup({ label, children, isCollapsed = false }) {
   return (
-    <nav className={`flex flex-col ${isCollapsed ? "gap-[2px]" : "gap-[2.5px]"} shrink-0`} aria-label={label}>
-      {label && !isCollapsed && (
-        <div className="text-[#C9D2DD] opacity-70 px-2.5 pb-1 text-[0.68rem] uppercase tracking-[0.08em] font-semibold select-none">
-          {label}
+    <nav className="flex flex-col gap-[2.5px] shrink-0" aria-label={label}>
+      {label && (
+        <div className="relative h-[20px] flex items-center px-2.5 mb-0.5 select-none overflow-hidden">
+          <span
+            className={`text-[#C9D2DD] text-[0.68rem] uppercase tracking-[0.08em] font-semibold whitespace-nowrap transition-opacity duration-200 ${
+              isCollapsed ? "opacity-0 pointer-events-none" : "opacity-70 delay-75"
+            }`}
+          >
+            {label}
+          </span>
+          <span
+            aria-hidden="true"
+            className={`hidden min-[901px]:block absolute left-1 right-1 top-1/2 -translate-y-1/2 border-t border-[#26333F]/70 transition-opacity duration-200 ${
+              isCollapsed ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+            }`}
+          />
         </div>
-      )}
-      {label && isCollapsed && (
-        <div className="hidden min-[901px]:block my-1 border-t border-[#26333F]/70 mx-1" />
       )}
       {children}
     </nav>
@@ -134,14 +165,16 @@ function SidebarBrand({
   onToggleTheme = () => {},
   onCloseMobile = () => {},
 }) {
-  if (isCollapsed) {
-    return (
-      <div className="flex flex-col items-center gap-1.5 px-0 pt-0 pb-1.5 border-b border-[#26333F]/80 shrink-0 select-none">
-        {/* Centered Brand Logo */}
+  return (
+    <div className="pb-2 border-b border-[#26333F]/80 shrink-0 select-none">
+      {/* Top Row: Logo + Title + Expanded Actions */}
+      <div className="relative flex items-center h-[38px] min-w-0">
         <div
-          title="JobVault AI (Click to expand)"
-          onClick={onToggleCollapse}
-          className="w-[34px] h-[34px] rounded-full overflow-hidden ring-1 ring-[#E0A838]/40 shadow-sm cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+          title={isCollapsed ? "JobVault AI (Click to expand)" : undefined}
+          onClick={isCollapsed ? onToggleCollapse : undefined}
+          className={`w-[34px] h-[34px] rounded-full overflow-hidden ring-1 ring-[#E0A838]/40 shadow-xs shrink-0 transition-[margin,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isCollapsed ? "ml-[7px] cursor-pointer hover:opacity-90" : "ml-0"
+          }`}
         >
           <img
             src={jvAiLogo}
@@ -150,91 +183,97 @@ function SidebarBrand({
           />
         </div>
 
-        {/* 1-Click Theme Toggle Button (React Icons) in Collapsed Mode */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          className="w-[32px] h-[24px] rounded-[5px] bg-[#1E2936] hover:bg-[#26333F] text-[#C9D2DD] hover:text-white border border-[#26333F] hover:border-[#3b4c5c] flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+        <div
+          className={`min-w-0 ml-2.5 overflow-hidden transition-opacity duration-200 ${
+            isCollapsed ? "opacity-0 pointer-events-none" : "opacity-100 delay-75"
+          }`}
         >
-          {isDark ? (
-            <FiSun className="w-3.5 h-3.5 text-[#E0A838]" />
-          ) : (
-            <FiMoon className="w-3.5 h-3.5 text-[#C9D2DD]" />
-          )}
-        </button>
-
-        {/* Expand Sidebar Icon Button (React Icon) */}
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          title="Expand sidebar"
-          aria-label="Expand sidebar"
-          className="w-[32px] h-[24px] rounded-[5px] bg-[#1E2936] hover:bg-[#26333F] text-[#C9D2DD] hover:text-white border border-[#26333F] hover:border-[#3b4c5c] flex items-center justify-center transition-all cursor-pointer shadow-2xs"
-        >
-          <LuPanelLeftOpen className="w-4 h-4" />
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-2 px-1 pb-2 pt-0.5 border-b border-[#26333F]/80 shrink-0 select-none">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <img
-          src={jvAiLogo}
-          alt="JobVault AI"
-          className="w-[34px] h-[34px] rounded-full object-cover ring-1 ring-[#E0A838]/40 shrink-0 shadow-xs"
-        />
-
-        <div className="min-w-0">
-          <b className="font-['Bricolage_Grotesque',sans-serif] font-bold text-[1rem] max-[620px]:text-[0.92rem] text-white tracking-[-0.01em] leading-tight block whitespace-nowrap truncate">
+          <b className="font-['Bricolage_Grotesque',sans-serif] font-bold text-[1rem] max-[620px]:text-[0.92rem] text-white tracking-[-0.01em] leading-tight block whitespace-nowrap">
             JobVault AI
           </b>
-          {/* <small className="text-[0.7rem] opacity-80 block text-[#C9D2DD] max-[900px]:hidden leading-tight mt-0.5 truncate">
-            Screenshot → Excel
-          </small> */}
+        </div>
+
+        {/* Expanded Mode Action Buttons (positioned so they never crush the logo during resize) */}
+        <div
+          className={`absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1 transition-[opacity,transform] duration-200 ${
+            isCollapsed
+              ? "opacity-0 scale-90 pointer-events-none"
+              : "opacity-100 scale-100 delay-75"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            tabIndex={isCollapsed ? -1 : 0}
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            className="w-7 h-7 rounded-[6px] text-[#C9D2DD] hover:text-white hover:bg-[#26333F] border border-[#26333F] hover:border-[#3b4c5c] flex items-center justify-center transition-colors cursor-pointer"
+          >
+            {isDark ? (
+              <FiSun className="w-3.5 h-3.5 text-[#E0A838]" />
+            ) : (
+              <FiMoon className="w-3.5 h-3.5 text-[#C9D2DD]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            tabIndex={isCollapsed ? -1 : 0}
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+            className="hidden min-[901px]:flex items-center justify-center w-7 h-7 rounded-[6px] text-[#C9D2DD] hover:text-white hover:bg-[#26333F] border border-[#26333F] hover:border-[#3b4c5c] transition-colors cursor-pointer shrink-0"
+          >
+            <LuPanelLeftClose className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            title="Close menu"
+            aria-label="Close navigation menu"
+            className="flex min-[901px]:hidden items-center justify-center w-7 h-7 rounded-[6px] text-[#C9D2DD] hover:text-white hover:bg-[#26333F] border border-[#26333F] transition-colors cursor-pointer shrink-0"
+          >
+            <FiX className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
-        {/* 1-Click Theme Toggle Button (React Icons) */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          className="w-7 h-7 rounded-[6px] text-[#C9D2DD] hover:text-white hover:bg-[#26333F] border border-[#26333F] hover:border-[#3b4c5c] flex items-center justify-center transition-all cursor-pointer"
-        >
-          {isDark ? (
-            <FiSun className="w-3.5 h-3.5 text-[#E0A838]" />
-          ) : (
-            <FiMoon className="w-3.5 h-3.5 text-[#C9D2DD]" />
-          )}
-        </button>
+      {/* Collapsed Mode Action Buttons (smooth grid-row reveal keeps divider gliding) */}
+      <div
+        className={`hidden min-[901px]:grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isCollapsed
+            ? "grid-rows-[1fr] opacity-100 mt-1.5"
+            : "grid-rows-[0fr] opacity-0 mt-0 pointer-events-none"
+        }`}
+      >
+        <div className="overflow-hidden flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            tabIndex={isCollapsed ? 0 : -1}
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            className="w-[32px] h-[24px] rounded-[5px] bg-[#1E2936] hover:bg-[#26333F] text-[#C9D2DD] hover:text-white border border-[#26333F] hover:border-[#3b4c5c] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+          >
+            {isDark ? (
+              <FiSun className="w-3.5 h-3.5 text-[#E0A838]" />
+            ) : (
+              <FiMoon className="w-3.5 h-3.5 text-[#C9D2DD]" />
+            )}
+          </button>
 
-        {/* Sidebar Collapse Icon Button (Desktop) */}
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          title="Collapse sidebar"
-          aria-label="Collapse sidebar"
-          className="hidden min-[901px]:flex items-center justify-center w-7 h-7 rounded-[6px] text-[#C9D2DD] hover:text-white hover:bg-[#26333F] border border-[#26333F] hover:border-[#3b4c5c] transition-all cursor-pointer shrink-0"
-        >
-          <LuPanelLeftClose className="w-4 h-4" />
-        </button>
-
-        {/* Close Drawer Button (Mobile Only) */}
-        <button
-          type="button"
-          onClick={onCloseMobile}
-          title="Close menu"
-          aria-label="Close navigation menu"
-          className="flex min-[901px]:hidden items-center justify-center w-7 h-7 rounded-[6px] text-[#C9D2DD] hover:text-white hover:bg-[#26333F] border border-[#26333F] transition-all cursor-pointer shrink-0"
-        >
-          <FiX className="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            tabIndex={isCollapsed ? 0 : -1}
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
+            className="w-[32px] h-[24px] rounded-[5px] bg-[#1E2936] hover:bg-[#26333F] text-[#C9D2DD] hover:text-white border border-[#26333F] hover:border-[#3b4c5c] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+          >
+            <LuPanelLeftOpen className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -244,7 +283,7 @@ function SidebarBrand({
  * Sidebar Footer Component with Profile Section and Interactive Popup (Popover)
  */
 function SidebarFooter({
-  aiReader = "demo mode",
+  aiReader = "",
   // processingCount = 0,
   isCollapsed = false,
   isDark = false,
@@ -311,58 +350,59 @@ function SidebarFooter({
         onSignOut={handleSignOut}
       />
 
-      {/* 2. Trigger UI: Bottom Profile Row or Collapsed Avatar Button */}
-      {isCollapsed ? (
-        <div className="pt-1.5 pb-0.5 border-t border-[#26333F] flex flex-col items-center gap-1.5">
-          {/* Collapsed Profile Avatar Button */}
-          <button
-            type="button"
-            onClick={handleToggle}
-            title={`${currentUsername} · ${currentEmail} (Click for profile)`}
-            className={`w-[34px] h-[34px] rounded-full bg-gradient-to-tr from-[#9C6B12] to-[#E0A838] text-white flex items-center justify-center font-bold text-[0.88rem] shadow-xs cursor-pointer transition-all relative ${
-              isOpen ? "ring-2 ring-[#E0A838]" : "hover:ring-2 hover:ring-[#9C6B12]"
-            }`}
-          >
-            {initialChar}
-            <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#24734A] border-2 border-[#15202C]" />
-          </button>
-        </div>
-      ) : (
-        <div className="pt-2 border-t border-[#26333F] flex flex-col gap-1.5">
-          {/* Expanded Profile Card Trigger Button */}
-          <button
-            type="button"
-            onClick={handleToggle}
-            className={`w-full flex items-center gap-2.5 p-1.5 rounded-[8px] transition-all text-left cursor-pointer border select-none ${
-              isOpen
-                ? "bg-[#26333F] border-[#3b4c5c] text-white"
-                : "border-transparent text-[#C9D2DD] hover:bg-[#26333F] hover:text-white hover:border-[#334454]"
-            }`}
-          >
-            {/* Avatar with Status Dot */}
-            <div className="relative shrink-0">
-              <div className="w-[32px] h-[32px] rounded-full bg-gradient-to-tr from-[#9C6B12] to-[#E0A838] text-white flex items-center justify-center font-bold text-[0.85rem] shadow-xs">
-                {initialChar}
-              </div>
-              <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#24734A] border-2 border-[#15202C]" />
+      {/* 2. Trigger UI: Unified Profile Row (glides smoothly without remounting) */}
+      <div className="pt-2 border-t border-[#26333F] flex flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={handleToggle}
+          title={
+            isCollapsed
+              ? `${currentUsername} · ${currentEmail} (Click for profile)`
+              : undefined
+          }
+          className={`w-full min-w-0 overflow-hidden flex items-center px-[6px] py-1.5 rounded-[8px] transition-colors duration-200 text-left cursor-pointer border select-none ${
+            isOpen
+              ? "bg-[#26333F] border-[#3b4c5c] text-white"
+              : isCollapsed
+              ? "border-transparent text-[#C9D2DD] hover:bg-[#26333F]/70 hover:text-white"
+              : "border-transparent text-[#C9D2DD] hover:bg-[#26333F] hover:text-white hover:border-[#334454]"
+          }`}
+        >
+          {/* Avatar with Status Dot */}
+          <div className="relative shrink-0">
+            <div
+              className={`w-[34px] h-[34px] rounded-full bg-gradient-to-tr from-[#9C6B12] to-[#E0A838] text-white flex items-center justify-center font-bold text-[0.86rem] shadow-xs transition-shadow duration-200 ${
+                isCollapsed && isOpen
+                  ? "ring-2 ring-[#E0A838]"
+                  : isCollapsed
+                  ? "hover:ring-2 hover:ring-[#9C6B12]"
+                  : ""
+              }`}
+            >
+              {initialChar}
             </div>
+            <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#24734A] border-2 border-[#15202C]" />
+          </div>
 
-            {/* Admin Name and Email */}
+          {/* Admin Name, Email & Chevron */}
+          <div
+            className={`flex items-center gap-2 ml-2.5 flex-1 min-w-[140px] transition-opacity duration-200 ${
+              isCollapsed
+                ? "opacity-0 pointer-events-none"
+                : "opacity-100 delay-75"
+            }`}
+          >
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 leading-tight">
                 <span className="text-[0.82rem] font-semibold text-white truncate">
                   {currentUsername}
                 </span>
-                {/* <span className="text-[0.6rem] bg-[#9C6B12]/25 text-[#E0A838] border border-[#9C6B12]/40 rounded-full px-1.5 py-0.2 font-bold leading-none">
-                  ADMIN
-                </span> */}
               </div>
               <span className="text-[0.7rem] text-[#8C9BAE] truncate block mt-0.5 leading-tight">
                 {currentEmail}
               </span>
             </div>
 
-            {/* Chevron Arrow */}
             <svg
               viewBox="0 0 24 24"
               className={`w-4 h-4 text-[#8C9BAE] shrink-0 transition-transform duration-200 ${
@@ -376,9 +416,9 @@ function SidebarFooter({
             >
               <path d="M18 15l-6-6-6 6" />
             </svg>
-          </button>
-        </div>
-      )}
+          </div>
+        </button>
+      </div>
     </div>
   );
 }
@@ -414,7 +454,7 @@ export default function Sidebar({
       : Number(stats?.processing ?? 0) +
         Number(stats?.queue?.running ?? 0) +
         Number(stats?.queue?.queued ?? 0);
-  const aiReaderLabel = stats?.provider || "OpenAI";
+  const aiReaderLabel = stats?.provider || "";
   const workspaceLinks = [
     {
       to: "/dashboard",
@@ -510,63 +550,63 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`bg-[#15202C] text-[#C9D2DD] ${
-        isCollapsed
-          ? "p-[6px_8px] gap-1 overflow-y-auto"
-          : "p-[14px_12px] gap-2.5 overflow-y-auto"
-      } flex flex-col h-screen no-scrollbar select-none transition-all duration-300 ease-in-out fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] shadow-[4px_0_24px_rgba(0,0,0,0.45)] min-[901px]:sticky min-[901px]:top-0 min-[901px]:inset-auto min-[901px]:z-auto min-[901px]:w-auto min-[901px]:max-w-none min-[901px]:shadow-none min-[901px]:translate-x-0 min-[901px]:pointer-events-auto ${
+      className={`bg-[#15202C] text-[#C9D2DD] h-[100dvh] min-[901px]:h-screen select-none shrink-0 flex flex-col transform-gpu max-[900px]:transition-transform max-[900px]:duration-[340ms] max-[900px]:ease-[cubic-bezier(0.16,1,0.3,1)] min-[901px]:transition-[width] min-[901px]:duration-300 min-[901px]:ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,transform] max-[900px]:fixed max-[900px]:inset-y-0 max-[900px]:left-0 max-[900px]:z-50 max-[900px]:w-[264px] max-[900px]:max-w-[85vw] min-[901px]:sticky min-[901px]:top-0 min-[901px]:z-20 min-[901px]:shadow-[inset_-1px_0_0_rgba(38,51,63,0.75)] min-[901px]:translate-x-0 min-[901px]:pointer-events-auto ${
+        isCollapsed ? "min-[901px]:w-[72px]" : "min-[901px]:w-[236px]"
+      } ${
         mobileOpen
-          ? "translate-x-0"
-          : "-translate-x-full pointer-events-none"
+          ? "max-[900px]:translate-x-0 max-[900px]:shadow-[4px_0_24px_rgba(0,0,0,0.45)]"
+          : "max-[900px]:-translate-x-full max-[900px]:pointer-events-none max-[900px]:shadow-none"
       }`}
       aria-label="Application Sidebar"
     >
-      <SidebarBrand
-        isCollapsed={isCollapsed}
-        onToggleCollapse={onToggleCollapse}
-        isDark={isDark}
-        onToggleTheme={onToggleTheme}
-        onCloseMobile={onCloseMobile}
-      />
+      <div className="flex flex-col h-full w-full px-3 py-3 gap-2 overflow-x-hidden overflow-y-auto no-scrollbar">
+        <SidebarBrand
+          isCollapsed={isCollapsed}
+          onToggleCollapse={onToggleCollapse}
+          isDark={isDark}
+          onToggleTheme={onToggleTheme}
+          onCloseMobile={onCloseMobile}
+        />
 
-      <SidebarNavGroup label="Workspace" isCollapsed={isCollapsed}>
-        {workspaceLinks.map((item) => (
-          <SidebarNavItem
-            key={item.to}
-            to={item.to}
-            label={item.label}
-            icon={item.icon}
-            end={item.end}
-            badgeCount={item.badgeCount}
-            badgeVariant={item.badgeVariant}
-            isCollapsed={isCollapsed}
-            onNavigate={onCloseMobile}
-          />
-        ))}
-      </SidebarNavGroup>
+        <SidebarNavGroup label="Workspace" isCollapsed={isCollapsed}>
+          {workspaceLinks.map((item) => (
+            <SidebarNavItem
+              key={item.to}
+              to={item.to}
+              label={item.label}
+              icon={item.icon}
+              end={item.end}
+              badgeCount={item.badgeCount}
+              badgeVariant={item.badgeVariant}
+              isCollapsed={isCollapsed}
+              onNavigate={onCloseMobile}
+            />
+          ))}
+        </SidebarNavGroup>
 
-      <SidebarNavGroup label="Admin" isCollapsed={isCollapsed}>
-        {adminLinks.map((item) => (
-          <SidebarNavItem
-            key={item.to}
-            to={item.to}
-            label={item.label}
-            icon={item.icon}
-            badgeCount={item.badgeCount}
-            badgeVariant={item.badgeVariant}
-            isCollapsed={isCollapsed}
-            onNavigate={onCloseMobile}
-          />
-        ))}
-      </SidebarNavGroup>
+        <SidebarNavGroup label="Admin" isCollapsed={isCollapsed}>
+          {adminLinks.map((item) => (
+            <SidebarNavItem
+              key={item.to}
+              to={item.to}
+              label={item.label}
+              icon={item.icon}
+              badgeCount={item.badgeCount}
+              badgeVariant={item.badgeVariant}
+              isCollapsed={isCollapsed}
+              onNavigate={onCloseMobile}
+            />
+          ))}
+        </SidebarNavGroup>
 
-      <SidebarFooter
-        aiReader={aiReaderLabel}
-        processingCount={processingCount}
-        isCollapsed={isCollapsed}
-        isDark={isDark}
-        onToggleTheme={onToggleTheme}
-      />
+        <SidebarFooter
+          aiReader={aiReaderLabel}
+          processingCount={processingCount}
+          isCollapsed={isCollapsed}
+          isDark={isDark}
+          onToggleTheme={onToggleTheme}
+        />
+      </div>
     </aside>
   );
 }

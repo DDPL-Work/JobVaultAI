@@ -213,8 +213,8 @@ export default function Vaults() {
         </div>
       </div>
 
-      {/* Graceful Error Banner if vault sync failed */}
-      {vaultsError && !loadingVaults && (
+      {/* Graceful Error Banner if vault refresh failed while previously loaded vaults exist */}
+      {vaultsError && vaultsLoaded && !loadingVaults && (
         <ErrorFallback
           compact
           title="Could not refresh vaults"
@@ -230,6 +230,24 @@ export default function Vaults() {
       {/* 3-Column Vault Grid */}
       {loadingVaults && !vaultsLoaded ? (
         <VaultsGridSkeleton cards={6} />
+      ) : vaultsError && !vaultsLoaded ? (
+        <ErrorFallback
+          variant="vaults"
+          title="Could not load vaults"
+          message={vaultsError}
+          onRetry={() => {
+            dispatch(fetchVaults());
+            dispatch(fetchJobs());
+          }}
+          retrying={loadingVaults}
+        />
+      ) : vaults.length === 0 ? (
+        <div className="bg-white border border-[#DCE1E8] rounded-[8px] py-14 px-5 text-center flex flex-col items-center justify-center gap-1.5 text-[#5A6777]">
+          <b className="text-[#15202C] text-[1rem]">No vaults configured</b>
+          <span className="text-[0.84rem]">
+            Add a vault or configure vault rules to start routing jobs.
+          </span>
+        </div>
       ) : (
         <div className="grid grid-cols-3 max-[1100px]:grid-cols-2 max-[640px]:grid-cols-1 gap-2">
           {vaults.map((vault) => {

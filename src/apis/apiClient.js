@@ -232,10 +232,16 @@ async function handleResponse(res) {
       const firstFieldError = firstFieldEntry
         ? `${firstFieldEntry[0]}: ${firstFieldEntry[1][0]}`
         : null;
+      const nestedErrorMessage =
+        typeof data.error === "string"
+          ? data.error
+          : data.error && typeof data.error === "object"
+          ? data.error.message || data.error.detail || JSON.stringify(data.error)
+          : null;
       errorMessage =
-        data.detail ||
-        data.message ||
-        data.error ||
+        (typeof data.detail === "string" ? data.detail : null) ||
+        (typeof data.message === "string" ? data.message : null) ||
+        nestedErrorMessage ||
         (Array.isArray(data.non_field_errors) ? data.non_field_errors.join(", ") : null) ||
         firstFieldError ||
         JSON.stringify(data);

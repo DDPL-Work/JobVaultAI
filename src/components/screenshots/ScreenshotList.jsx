@@ -42,6 +42,7 @@ export default function ScreenshotList({
         ) : error && items.length === 0 ? (
           <div className="p-4">
             <ErrorFallback
+              variant="screenshots"
               title="Could not load screenshots"
               message={error}
               onRetry={onRefresh}

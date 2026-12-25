@@ -87,6 +87,7 @@ export default function ActivityLog() {
         <ActivityLogSkeleton />
       ) : error && !loaded ? (
         <ErrorFallback
+          variant="activity"
           title="Could not load activity log"
           message={error}
           onRetry={() =>

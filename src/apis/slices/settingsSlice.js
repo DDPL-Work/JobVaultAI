@@ -6,7 +6,46 @@ import {
   testVaultRule,
   saveSheetColumns,
   saveAiSettings,
+  saveAiPrompt,
+  revertLatestAiPrompt,
+  resetAiPrompt,
 } from "../thunks/settingsThunks";
+
+function applyPromptPayload(state, data) {
+  if (!data || typeof data !== "object") return;
+  if (typeof data.prompt === "string") state.prompt = data.prompt;
+  if (typeof data.basePrompt === "string") state.basePrompt = data.basePrompt;
+  if (typeof data.defaultPrompt === "string") state.defaultPrompt = data.defaultPrompt;
+  if (typeof data.isCustomPrompt === "boolean") {
+    state.isCustomPrompt = data.isCustomPrompt;
+  }
+  if (typeof data.isBaseLocked === "boolean") {
+    state.isBaseLocked = data.isBaseLocked;
+  }
+  if (data.promptHistoryCount !== undefined && data.promptHistoryCount !== null) {
+    state.promptHistoryCount = Number(data.promptHistoryCount) || 0;
+  }
+  if (Array.isArray(data.promptChangeLogs)) {
+    state.promptChangeLogs = data.promptChangeLogs;
+  }
+  if (data.ai && typeof data.ai === "object") {
+    state.ai = data.ai;
+  } else if (
+    data.extraInstructions !== undefined ||
+    data.customPrompt !== undefined
+  ) {
+    state.ai = {
+      ...(state.ai || {}),
+      ...(data.provider !== undefined ? { provider: data.provider } : {}),
+      ...(data.extraInstructions !== undefined
+        ? { extraInstructions: data.extraInstructions }
+        : {}),
+      ...(data.customPrompt !== undefined
+        ? { customPrompt: data.customPrompt }
+        : {}),
+    };
+  }
+}
 
 function parseVaultsList(data) {
   if (Array.isArray(data?.vaults) && data.vaults.length > 0) {
@@ -33,6 +72,12 @@ const initialState = {
   providers: null,
   vaults: [],
   prompt: "",
+  basePrompt: "",
+  defaultPrompt: "",
+  isCustomPrompt: false,
+  isBaseLocked: true,
+  promptHistoryCount: 0,
+  promptChangeLogs: [],
   integrations: null,
   loading: false,
   loaded: false,
@@ -43,6 +88,7 @@ const initialState = {
   savingAi: false,
   testingRule: false,
   testResultVaults: null,
+  testRuleError: null,
   error: null,
   integrationsError: null,
 };
@@ -79,7 +125,7 @@ const settingsSlice = createSlice({
         if (Array.isArray(data.columns)) state.columns = data.columns;
         if (data.providers) state.providers = data.providers;
         if (Array.isArray(data.vaults)) state.vaults = data.vaults;
-        if (typeof data.prompt === "string") state.prompt = data.prompt;
+        applyPromptPayload(state, data);
       })
       .addCase(fetchSettings.rejected, (state, action) => {
         state.loading = false;
@@ -106,16 +152,18 @@ const settingsSlice = createSlice({
       // testVaultRule
       .addCase(testVaultRule.pending, (state) => {
         state.testingRule = true;
+        state.testRuleError = null;
       })
       .addCase(testVaultRule.fulfilled, (state, action) => {
         state.testingRule = false;
+        state.testRuleError = null;
         const parsed = parseVaultsList(action.payload);
-        if (parsed) {
-          state.testResultVaults = parsed;
-        }
+        state.testResultVaults = parsed || [];
       })
-      .addCase(testVaultRule.rejected, (state) => {
+      .addCase(testVaultRule.rejected, (state, action) => {
         state.testingRule = false;
+        state.testResultVaults = [];
+        state.testRuleError = action.payload || "Failed to test rule";
       })
       // saveSheetColumns
       .addCase(saveSheetColumns.pending, (state) => {
@@ -150,8 +198,52 @@ const settingsSlice = createSlice({
         } else if (payload) {
           state.ai = payload;
         }
+        applyPromptPayload(state, data);
       })
       .addCase(saveAiSettings.rejected, (state, action) => {
+        state.savingAi = false;
+        state.error = action.payload;
+      })
+      // saveAiPrompt
+      .addCase(saveAiPrompt.pending, (state) => {
+        state.savingAi = true;
+        state.error = null;
+      })
+      .addCase(saveAiPrompt.fulfilled, (state, action) => {
+        state.savingAi = false;
+        const { payload, data } = action.payload || {};
+        if (payload && !data?.ai && data?.extraInstructions === undefined) {
+          state.ai = { ...(state.ai || {}), ...payload };
+        }
+        applyPromptPayload(state, data);
+      })
+      .addCase(saveAiPrompt.rejected, (state, action) => {
+        state.savingAi = false;
+        state.error = action.payload;
+      })
+      // revertLatestAiPrompt
+      .addCase(revertLatestAiPrompt.pending, (state) => {
+        state.savingAi = true;
+        state.error = null;
+      })
+      .addCase(revertLatestAiPrompt.fulfilled, (state, action) => {
+        state.savingAi = false;
+        applyPromptPayload(state, action.payload?.data);
+      })
+      .addCase(revertLatestAiPrompt.rejected, (state, action) => {
+        state.savingAi = false;
+        state.error = action.payload;
+      })
+      // resetAiPrompt
+      .addCase(resetAiPrompt.pending, (state) => {
+        state.savingAi = true;
+        state.error = null;
+      })
+      .addCase(resetAiPrompt.fulfilled, (state, action) => {
+        state.savingAi = false;
+        applyPromptPayload(state, action.payload?.data);
+      })
+      .addCase(resetAiPrompt.rejected, (state, action) => {
         state.savingAi = false;
         state.error = action.payload;
       })

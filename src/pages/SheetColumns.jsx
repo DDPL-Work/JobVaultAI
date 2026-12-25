@@ -134,6 +134,7 @@ export default function SheetColumns() {
         <SheetColumnsSkeleton rows={10} />
       ) : error && !loaded ? (
         <ErrorFallback
+          variant="columns"
           title="Could not load sheet columns"
           message={error}
           onRetry={() => dispatch(fetchSettings())}
