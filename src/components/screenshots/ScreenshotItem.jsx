@@ -35,6 +35,7 @@ export default function ScreenshotItem({
   onDelete,
   onRetry,
   onOpenJob,
+  onShowError,
 }) {
   const currentStageIndex = STAGES.indexOf(item.stage);
   const errorMessage = typeof item.error === "string" ? item.error.trim() : "";
@@ -153,18 +154,28 @@ export default function ScreenshotItem({
             );
           })}
         </div>
-        <div
-          title={hasError ? errorMessage || "Failed to read" : undefined}
-          className={`text-[0.72rem] mt-1 truncate ${
-            hasError ? "text-[#A8281F] font-medium" : "text-[#5A6777]"
-          }`}
-        >
-          {hasError
-            ? formatReadableError(errorMessage)
-            : item.stage === "saved"
-            ? "Done"
-            : STAGE_LABEL[item.stage] || item.stage}
-        </div>
+        {hasError ? (
+          <button
+            type="button"
+            onClick={() =>
+              onShowError?.({
+                item,
+                readableError: formatReadableError(errorMessage),
+                rawError: errorMessage,
+              })
+            }
+            title="Click to view error details"
+            className="text-left text-[0.72rem] mt-1 truncate text-[#A8281F] font-medium hover:underline cursor-pointer"
+          >
+            {formatReadableError(errorMessage)}
+          </button>
+        ) : (
+          <div className="text-[0.72rem] text-[#5A6777] mt-1 truncate">
+            {item.stage === "saved"
+              ? "Done"
+              : STAGE_LABEL[item.stage] || item.stage}
+          </div>
+        )}
       </div>
 
       {/* 4. Result jobs & status */}

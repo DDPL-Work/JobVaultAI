@@ -1,6 +1,7 @@
 import ScreenshotItem from "./ScreenshotItem";
 import { ScreenshotsListSkeleton } from "../common/LoadingSkeletons";
 import ErrorFallback from "../common/ErrorFallback";
+import EmptyState from "../common/EmptyState";
 import PaginationControls from "../common/PaginationControls";
 import { PAGE_SIZE_OPTIONS } from "../../utils/pagination";
 
@@ -19,6 +20,7 @@ export default function ScreenshotList({
   onRetry,
   onRefresh,
   onOpenJob,
+  onShowError,
 }) {
   return (
     <div
@@ -57,13 +59,18 @@ export default function ScreenshotList({
               onDelete={onDelete}
               onRetry={onRetry}
               onOpenJob={onOpenJob}
+              onShowError={onShowError}
             />
           ))
         ) : (
-          <div className="text-center py-12 px-4 flex flex-col items-center justify-center gap-1.5 text-[#5A6777]">
-            <b className="text-[#15202C] text-[0.95rem]">No screenshots yet</b>
-            <span className="text-[0.82rem]">Drop your first screenshots above.</span>
-          </div>
+          <EmptyState
+            variant="screenshots"
+            title="No screenshots yet"
+            subtitle="Drop your first screenshots above or refresh to check for new uploads."
+            actionLabel="Refresh list"
+            onAction={onRefresh}
+            actionLoading={loading}
+          />
         )}
       </div>
 

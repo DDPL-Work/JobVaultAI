@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import ReviewCard from "../components/review/ReviewCard";
 import ScreenshotLightbox from "../components/screenshots/ScreenshotLightbox";
 import ErrorFallback from "../components/common/ErrorFallback";
+import EmptyState from "../components/common/EmptyState";
 import PaginationControls from "../components/common/PaginationControls";
 import { ReviewQueueSkeleton } from "../components/common/LoadingSkeletons";
 import {
@@ -157,12 +158,17 @@ export default function ReviewQueue() {
             />
           ))
         ) : (
-          <div className="text-center py-16 px-4 flex flex-col items-center justify-center gap-1.5 text-[#5A6777]">
-            <b className="text-[#15202C] text-[1.05rem]">All clear</b>
-            <span className="text-[0.84rem]">
-              No jobs are waiting for review.
-            </span>
-          </div>
+          <EmptyState
+            variant="review"
+            title="All clear"
+            subtitle="No jobs are waiting for review right now. Refresh to check for newly flagged screenshots."
+            actionLabel="Refresh queue"
+            onAction={() =>
+              dispatch(fetchReviewJobs({ page: serverPage, page_size: pageSize }))
+            }
+            actionLoading={loadingReview}
+            className="py-10"
+          />
         )}
 
         {/* Pagination Controls (Default 10; options 10, 15, 25, 50, 100) */}

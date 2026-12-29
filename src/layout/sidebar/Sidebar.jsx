@@ -550,7 +550,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`bg-[#15202C] text-[#C9D2DD] h-[100dvh] min-[901px]:h-screen select-none shrink-0 flex flex-col transform-gpu max-[900px]:transition-transform max-[900px]:duration-[340ms] max-[900px]:ease-[cubic-bezier(0.16,1,0.3,1)] min-[901px]:transition-[width] min-[901px]:duration-300 min-[901px]:ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,transform] max-[900px]:fixed max-[900px]:inset-y-0 max-[900px]:left-0 max-[900px]:z-50 max-[900px]:w-[264px] max-[900px]:max-w-[85vw] min-[901px]:sticky min-[901px]:top-0 min-[901px]:z-20 min-[901px]:shadow-[inset_-1px_0_0_rgba(38,51,63,0.75)] min-[901px]:translate-x-0 min-[901px]:pointer-events-auto ${
+      className={`bg-[#15202C] text-[#C9D2DD] h-[100dvh] select-none shrink-0 flex flex-col transform-gpu fixed inset-y-0 left-0 max-[900px]:z-50 max-[900px]:w-[264px] max-[900px]:max-w-[85vw] max-[900px]:transition-transform max-[900px]:duration-[340ms] max-[900px]:ease-[cubic-bezier(0.16,1,0.3,1)] min-[901px]:z-20 min-[901px]:transition-[width] min-[901px]:duration-300 min-[901px]:ease-[cubic-bezier(0.22,1,0.36,1)] min-[901px]:shadow-[inset_-1px_0_0_rgba(38,51,63,0.75)] min-[901px]:translate-x-0 min-[901px]:pointer-events-auto will-change-[width,transform] ${
         isCollapsed ? "min-[901px]:w-[72px]" : "min-[901px]:w-[236px]"
       } ${
         mobileOpen
