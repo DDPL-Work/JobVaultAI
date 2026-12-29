@@ -82,7 +82,7 @@ export default function ScreenshotItem({
   };
 
   return (
-    <div className="grid grid-cols-[52px_minmax(0,1.35fr)_minmax(150px,0.9fr)_minmax(230px,0.95fr)_auto] max-[900px]:grid-cols-[52px_minmax(0,1fr)_auto] gap-3 sm:gap-3.5 items-center max-[900px]:items-start px-3 sm:px-4 py-3 sm:py-2.5 border-b border-[#DCE1E8] last:border-b-0 hover:bg-[#F9FAFC]/80 transition-colors">
+    <div className="grid grid-cols-[52px_minmax(0,1.25fr)_minmax(150px,0.9fr)_auto_auto] max-[900px]:grid-cols-[52px_minmax(0,1fr)_auto] gap-3 sm:gap-3.5 items-center max-[900px]:items-start px-3 sm:px-4 py-3 sm:py-2.5 border-b border-[#DCE1E8] last:border-b-0 hover:bg-[#F9FAFC]/80 transition-colors">
       {/* 1. Thumbnail */}
       <div
         className="w-[52px] h-[68px] rounded-[4px] border border-[#DCE1E8] bg-[#F6F7F9] overflow-hidden cursor-zoom-in shrink-0 flex items-center justify-center"
@@ -168,7 +168,7 @@ export default function ScreenshotItem({
       </div>
 
       {/* 4. Result jobs & status */}
-      <div className="max-[900px]:col-span-full max-[640px]:pl-0 min-[641px]:max-[900px]:pl-[66px] flex items-center gap-1.5 flex-wrap">
+      <div className="max-[900px]:col-span-full max-[640px]:pl-0 min-[641px]:max-[900px]:pl-[66px] flex items-center justify-end max-[900px]:justify-start gap-1.5 flex-wrap min-[901px]:flex-nowrap shrink-0">
         {item.jobs && item.jobs.length > 0 ? (
           <>
             {item.jobs.map((job) => {
