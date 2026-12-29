@@ -639,35 +639,43 @@ html.dark .jv-range-input::-moz-range-thumb {
   animation: jvAiDotPulse 1.35s ease-in-out infinite;
 }
 
-/* Dropzone Unique Bidirectional Left <-> Right AI Optical Scan Beam */
-@keyframes jvDropzoneScanBeam {
+/* Dropzone Smooth Ambient Upload & Sheen Animations (GPU composited) */
+@keyframes jvDropzoneSheen {
   0% {
-    left: 0%;
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
   }
   100% {
-    left: 100%;
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+    opacity: 0;
   }
 }
 
-.jv-dropzone-scan-beam {
-  transform: translate3d(-50%, 0, 0);
-  animation: jvDropzoneScanBeam 1.55s ease-in-out infinite alternate;
-  will-change: left;
+.jv-dropzone-sheen {
+  animation: jvDropzoneSheen 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
 }
 
-@keyframes jvDropzoneCornerPulse {
+@keyframes jvDropzoneRingBreathe {
   0%, 100% {
-    opacity: 0.55;
     transform: scale(1);
+    opacity: 0.45;
   }
   50% {
-    opacity: 1;
-    transform: scale(1.06);
+    transform: scale(1.22);
+    opacity: 0.14;
   }
 }
 
-.jv-dropzone-corner-pulse {
-  animation: jvDropzoneCornerPulse 1.4s ease-in-out infinite;
+.jv-dropzone-ring-breathe {
+  animation: jvDropzoneRingBreathe 2s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 

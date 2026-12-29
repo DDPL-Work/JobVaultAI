@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { FiCheck, FiFileText, FiLayers } from "react-icons/fi";
-import { LuScanLine, LuSparkles } from "react-icons/lu";
+import { FiCheck, FiFileText, FiLayers, FiUploadCloud } from "react-icons/fi";
 
 export default function ScreenshotUploadZone({ onFilesSelected, uploadState }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -100,91 +99,71 @@ export default function ScreenshotUploadZone({ onFilesSelected, uploadState }) {
             : "border-[#C59B47] bg-[#FAF4E8] hover:border-[#9C6B12] hover:bg-[#F5EAD3]"
         }`}
       >
-        {/* Unique Inline Left-to-Right AI Optical Scan Overlay */}
+        {/* Smooth Minimal Ambient Sheen Overlay (GPU-accelerated) */}
         {isScanning && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 ${
+            className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-300 ${
               uploadState?.closing ? "opacity-0" : "opacity-100"
             }`}
           >
-            {/* Subtle left-to-right progress fill wash */}
-            <div
-              className={`absolute inset-y-0 left-0 transition-[width,background-color] duration-150 ease-out ${
-                isDone ? "bg-[#DCF0E3]/45" : "bg-[#F5EAD3]/55"
-              }`}
-              style={{ width: `${clampedPct}%` }}
-            />
-
-            {/* Animated Corner Scanner Brackets */}
-            <span
-              className={`jv-dropzone-corner-pulse absolute top-2.5 left-2.5 w-3.5 h-3.5 border-t-2 border-l-2 rounded-tl-[2px] ${
-                isDone ? "border-[#22C55E]" : "border-[#9C6B12]"
-              }`}
-            />
-            <span
-              className={`jv-dropzone-corner-pulse absolute top-2.5 right-2.5 w-3.5 h-3.5 border-t-2 border-r-2 rounded-tr-[2px] ${
-                isDone ? "border-[#22C55E]" : "border-[#9C6B12]"
-              }`}
-            />
-            <span
-              className={`jv-dropzone-corner-pulse absolute bottom-2.5 left-2.5 w-3.5 h-3.5 border-b-2 border-l-2 rounded-bl-[2px] ${
-                isDone ? "border-[#22C55E]" : "border-[#9C6B12]"
-              }`}
-            />
-            <span
-              className={`jv-dropzone-corner-pulse absolute bottom-2.5 right-2.5 w-3.5 h-3.5 border-b-2 border-r-2 rounded-br-[2px] ${
-                isDone ? "border-[#22C55E]" : "border-[#9C6B12]"
-              }`}
-            />
-
-            {/* Bidirectional Left <-> Right Optical Laser & Symmetrical OCR Aura */}
+            {/* Gentle translucent sheen sweep */}
             {!isDone && (
-              <div className="jv-dropzone-scan-beam absolute inset-y-0 w-[180px] sm:w-[240px]">
-                {/* Symmetrical gradient glow curtain for both L->R and R->L passes */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#E0A838]/32 to-transparent" />
-
-                {/* Fine OCR Dot-Matrix highlighted cleanly around the centered laser */}
-                <div
-                  className="absolute inset-0 opacity-45"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(#9C6B12 1px, transparent 1px)",
-                    backgroundSize: "14px 14px",
-                    WebkitMaskImage:
-                      "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.95) 50%, transparent 100%)",
-                    maskImage:
-                      "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.95) 50%, transparent 100%)",
-                  }}
-                />
-
-                {/* Centered Vertical Glowing Laser Beam */}
-                <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[3px] bg-gradient-to-b from-[#FDE68A]/35 via-[#9C6B12] to-[#FDE68A]/35 shadow-[0_0_18px_3px_rgba(224,168,56,0.75)]">
-                  <span className="absolute top-[22%] left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#FDE68A] shadow-[0_0_10px_#E0A838]" />
-                  <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#FFFFFF] ring-2 ring-[#E0A838] shadow-[0_0_12px_#9C6B12]" />
-                  <span className="absolute bottom-[22%] left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#FDE68A] shadow-[0_0_10px_#E0A838]" />
-                </div>
-              </div>
+              <div className="jv-dropzone-sheen absolute inset-y-0 left-0 w-[42%] bg-gradient-to-r from-transparent via-white/55 to-transparent" />
             )}
           </div>
         )}
 
         {/* Dropzone Foreground Content */}
-        <div className="relative z-10 flex flex-col gap-2 items-center">
+        <div className="relative z-10 flex flex-col gap-2 items-center w-full max-w-[460px]">
           <div className="relative flex items-center justify-center">
             {isScanning ? (
-              <div
-                className={`w-[42px] h-[42px] rounded-full flex items-center justify-center border shadow-xs transition-colors ${
-                  isDone
-                    ? "bg-[#DCF0E3] border-[#86EFAC] text-[#24734A]"
-                    : "bg-white/90 border-[#E5C98E] text-[#9C6B12]"
-                }`}
-              >
-                {isDone ? (
-                  <FiCheck className="w-5 h-5 stroke-[2.5]" />
-                ) : (
-                  <LuScanLine className="w-5 h-5 animate-pulse" />
+              <div className="relative w-[56px] h-[56px] flex items-center justify-center">
+                {/* Soft breathing aura behind ring */}
+                {!isDone && (
+                  <span className="jv-dropzone-ring-breathe absolute inset-0 rounded-full bg-[#E5C98E]/45" />
                 )}
+
+                {/* Crisp circular SVG progress ring */}
+                <svg
+                  viewBox="0 0 56 56"
+                  className="absolute inset-0 w-full h-full -rotate-90"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="23"
+                    fill="none"
+                    stroke={isDone ? "#BBF7D0" : "#E9D9B8"}
+                    strokeWidth="3.2"
+                  />
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="23"
+                    fill="none"
+                    stroke={isDone ? "#16A34A" : "#9C6B12"}
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 23}
+                    strokeDashoffset={2 * Math.PI * 23 * (1 - clampedPct / 100)}
+                    className="transition-[stroke-dashoffset,stroke] duration-200 ease-out"
+                  />
+                </svg>
+
+                {/* Clean centered icon circle */}
+                <div
+                  className={`relative w-[40px] h-[40px] rounded-full flex items-center justify-center bg-white shadow-[0_2px_8px_rgba(21,32,44,0.08)] transition-colors ${
+                    isDone ? "text-[#16A34A]" : "text-[#9C6B12]"
+                  }`}
+                >
+                  {isDone ? (
+                    <FiCheck className="w-5 h-5 stroke-[2.5]" />
+                  ) : (
+                    <FiUploadCloud className="w-5 h-5" />
+                  )}
+                </div>
               </div>
             ) : (
               <>
@@ -215,16 +194,11 @@ export default function ScreenshotUploadZone({ onFilesSelected, uploadState }) {
 
           <span className="text-[#5A6777] text-[0.78rem] flex items-center gap-1.5 flex-wrap justify-center">
             {isScanning ? (
-              <>
-                {!isDone && (
-                  <LuSparkles className="w-3.5 h-3.5 text-[#9C6B12] animate-pulse shrink-0" />
-                )}
-                <span>
-                  {fileName
-                    ? `${fileName} · Optical AI scan running (${clampedPct}%)`
-                    : `Optical AI scan running (${clampedPct}%)`}
-                </span>
-              </>
+              <span className="max-w-full truncate">
+                {fileName
+                  ? `${fileName} · ${isDone ? "Ready in queue" : "Uploading & queuing"} (${clampedPct}%)`
+                  : `${isDone ? "Ready in queue" : "Uploading & queuing"} (${clampedPct}%)`}
+              </span>
             ) : combineMode ? (
               "Combine 1–4 elongated/scrolled screenshot parts into 1 single job listing"
             ) : (
@@ -232,16 +206,18 @@ export default function ScreenshotUploadZone({ onFilesSelected, uploadState }) {
             )}
           </span>
 
-          {/* Format Badges */}
-          <div className="flex items-center gap-1.5 mt-1 flex-wrap justify-center">
-            <span className="text-[0.62rem] bg-[#DCF0E3] text-[#24734A] border border-[#B9E5C9] font-bold px-2 py-0.5 rounded-[3px]">
-              PNG, JPG, WEBP, HEIC
-            </span>
-            <span className="text-[0.62rem] bg-[#FDF2F2] text-[#DC2626] border border-[#FCA5A5] font-bold px-2 py-0.5 rounded-[3px] flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-              PDF Ingestion (.pdf)
-            </span>
-          </div>
+          {/* Show Format Badges when idle */}
+          {!isScanning && (
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap justify-center">
+              <span className="text-[0.62rem] bg-[#DCF0E3] text-[#24734A] border border-[#B9E5C9] font-bold px-2 py-0.5 rounded-[3px]">
+                PNG, JPG, WEBP, HEIC
+              </span>
+              <span className="text-[0.62rem] bg-[#FDF2F2] text-[#DC2626] border border-[#FCA5A5] font-bold px-2 py-0.5 rounded-[3px] flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+                PDF Ingestion (.pdf)
+              </span>
+            </div>
+          )}
         </div>
 
         <input
