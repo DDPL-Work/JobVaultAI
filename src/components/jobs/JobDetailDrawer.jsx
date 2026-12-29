@@ -713,17 +713,27 @@ export default function JobDetailDrawer({
               <div className="bg-[#DCEAF5] border border-transparent rounded-[6px] p-[10px_14px] text-[0.84rem] text-[#235F8C] flex items-center gap-2">
                 <b className="font-bold text-[#235F8C] shrink-0">Duplicate</b>
                 <span>
-                  Same job as{" "}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenJobId?.(activeJob.duplicate_of || 1041)
-                    }
-                    className="underline font-bold text-[#235F8C] hover:text-[#15202C] cursor-pointer"
-                  >
-                    {activeJob.duplicate_of_code || "M-031126-01"}
-                  </button>
-                  . It was not added twice.
+                  {activeJob.duplicate_of_code ? (
+                    <>
+                      Same job as{" "}
+                      {activeJob.duplicate_of ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenJobId?.(activeJob.duplicate_of)}
+                          className="underline font-bold text-[#235F8C] hover:text-[#15202C] cursor-pointer"
+                        >
+                          {activeJob.duplicate_of_code}
+                        </button>
+                      ) : (
+                        <b className="font-bold text-[#235F8C]">
+                          {activeJob.duplicate_of_code}
+                        </b>
+                      )}
+                      . It was not added twice.
+                    </>
+                  ) : (
+                    "Matched an existing job. It was not added twice."
+                  )}
                 </span>
               </div>
             )}

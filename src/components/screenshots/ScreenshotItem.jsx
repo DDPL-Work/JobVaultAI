@@ -2,6 +2,33 @@ import { STAGES, STAGE_LABEL } from "./screenshotData";
 import SafeImage from "../common/SafeImage";
 import TruncatedText from "../common/TruncatedText";
 
+function formatReadableError(rawError) {
+  if (!rawError) return "Failed to read";
+  const lower = rawError.toLowerCase();
+  if (
+    lower.includes("api key") ||
+    lower.includes("api_key") ||
+    lower.includes("incorrect api") ||
+    lower.includes("invalid api") ||
+    lower.includes("unauthorized")
+  ) {
+    return "OpenAI service unavailable · Service expired";
+  }
+  if (lower.includes("quota") || lower.includes("billing")) {
+    return "AI quota exceeded";
+  }
+  if (lower.includes("rate limit") || lower.includes("too many requests")) {
+    return "AI rate limit reached";
+  }
+  if (lower.includes("timeout") || lower.includes("timed out")) {
+    return "AI request timed out";
+  }
+  if (lower.includes("network") || lower.includes("connection")) {
+    return "Connection error";
+  }
+  return rawError.replace(/^openai\s*error:\s*/i, "").trim() || "Failed to read";
+}
+
 export default function ScreenshotItem({
   item,
   onZoom,
@@ -10,6 +37,8 @@ export default function ScreenshotItem({
   onOpenJob,
 }) {
   const currentStageIndex = STAGES.indexOf(item.stage);
+  const errorMessage = typeof item.error === "string" ? item.error.trim() : "";
+  const hasError = item.stage === "failed" || Boolean(errorMessage);
 
   // Status pill config
   const getPill = (status) => {
@@ -108,6 +137,8 @@ export default function ScreenshotItem({
             if (item.stage === "failed") {
               if (i === 0) stateClass = "bg-[#24734A] border-[#24734A]";
               else if (i === 1) stateClass = "bg-[#A8281F] border-[#A8281F]";
+            } else if (hasError && item.stage === "saved") {
+              stateClass = "bg-[#A8281F] border-[#A8281F]";
             } else if (item.stage === "saved" || i < currentStageIndex) {
               stateClass = "bg-[#24734A] border-[#24734A]";
             } else if (i === currentStageIndex) {
@@ -122,9 +153,14 @@ export default function ScreenshotItem({
             );
           })}
         </div>
-        <div className="text-[0.72rem] text-[#5A6777] mt-1">
-          {item.stage === "failed"
-            ? item.error || "Failed"
+        <div
+          title={hasError ? errorMessage || "Failed to read" : undefined}
+          className={`text-[0.72rem] mt-1 truncate ${
+            hasError ? "text-[#A8281F] font-medium" : "text-[#5A6777]"
+          }`}
+        >
+          {hasError
+            ? formatReadableError(errorMessage)
             : item.stage === "saved"
             ? "Done"
             : STAGE_LABEL[item.stage] || item.stage}
@@ -134,28 +170,40 @@ export default function ScreenshotItem({
       {/* 4. Result jobs & status */}
       <div className="max-[900px]:col-span-full max-[640px]:pl-0 min-[641px]:max-[900px]:pl-[66px] flex items-center gap-1.5 flex-wrap">
         {item.jobs && item.jobs.length > 0 ? (
-          item.jobs.map((job) => {
-            const pill = getPill(job.status);
-            return (
-              <button
-                key={job.id}
-                type="button"
-                onClick={() => onOpenJob?.(job.id)}
-                className="inline-flex items-center gap-2 px-2.5 py-1 bg-white border border-[#DCE1E8] rounded-[6px] hover:border-[#5A6777] transition-colors cursor-pointer select-none text-left whitespace-nowrap shrink-0"
-                title={`Open ${job.code}`}
-              >
-                <span className="font-['IBM_Plex_Mono',monospace] text-[0.78rem] font-bold text-[#15202C] whitespace-nowrap shrink-0">
-                  {job.code}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[0.72rem] font-medium rounded-[20px] px-2 py-0.5 whitespace-nowrap select-none ${pill.bg} ${pill.text}`}
+          <>
+            {item.jobs.map((job) => {
+              const pill = getPill(job.status);
+              return (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => onOpenJob?.(job.id)}
+                  className="inline-flex items-center gap-2 px-2.5 py-1 bg-white border border-[#DCE1E8] rounded-[6px] hover:border-[#5A6777] transition-colors cursor-pointer select-none text-left whitespace-nowrap shrink-0"
+                  title={`Open ${job.code}`}
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${pill.dot}`} />
-                  {pill.label}
-                </span>
+                  <span className="font-['IBM_Plex_Mono',monospace] text-[0.78rem] font-bold text-[#15202C] whitespace-nowrap shrink-0">
+                    {job.code}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[0.72rem] font-medium rounded-[20px] px-2 py-0.5 whitespace-nowrap select-none ${pill.bg} ${pill.text}`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${pill.dot}`} />
+                    {pill.label}
+                  </span>
+                </button>
+              );
+            })}
+            {hasError && onRetry && (
+              <button
+                type="button"
+                onClick={() => onRetry(item.id)}
+                className="text-[0.72rem] font-semibold px-2 py-1 rounded-[5px] border border-[#E5A9A5] bg-[#FDF4F4] hover:bg-[#F8DEDB] text-[#A8281F] transition-colors cursor-pointer whitespace-nowrap"
+                title={errorMessage || "Retry reading screenshot"}
+              >
+                Retry
               </button>
-            );
-          })
+            )}
+          </>
         ) : item.stage === "failed" ? (
           <div className="flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1.5 text-[0.72rem] font-semibold rounded-[20px] px-2.5 py-0.5 bg-[#F8DEDB] text-[#A8281F]">
