@@ -130,7 +130,11 @@ export default function Layout() {
       />
 
       {/* Mobile Top Header Bar (hidden on Desktop) */}
-      <div className="min-w-0 flex-1 flex flex-col">
+      <div
+        className={`min-w-0 flex-1 flex flex-col min-[901px]:transition-[padding-left] min-[901px]:duration-300 min-[901px]:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          collapsed ? "min-[901px]:pl-[72px]" : "min-[901px]:pl-[236px]"
+        }`}
+      >
         <header className="min-[901px]:hidden sticky top-0 z-30 bg-[#15202C] text-white border-b border-[#26333F] px-3.5 py-2.5 flex items-center justify-between gap-3 select-none shadow-sm">
           <div className="flex items-center gap-2.5 min-w-0">
             <button

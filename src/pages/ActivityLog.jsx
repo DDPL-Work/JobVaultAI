@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { FiClock, FiFileText, FiGrid, FiRefreshCw } from "react-icons/fi";
 import ActivityLogRow from "../components/activity/ActivityLogRow";
 import ErrorFallback from "../components/common/ErrorFallback";
+import EmptyState from "../components/common/EmptyState";
 import PaginationControls from "../components/common/PaginationControls";
 import { ActivityLogSkeleton } from "../components/common/LoadingSkeletons";
 import { fetchActivityLogs } from "../apis/thunks/activityThunks";
@@ -124,7 +125,17 @@ export default function ActivityLog() {
               />
             ))
           ) : (
-            <div className="p-10 text-center text-[#5A6777]">Nothing yet.</div>
+            <EmptyState
+              variant="activity"
+              title="No activity yet"
+              subtitle="Uploads, approvals, edits, and rule changes will appear here automatically."
+              actionLabel="Refresh log"
+              onAction={() =>
+                dispatch(fetchActivityLogs({ page: serverPage, page_size: pageSize }))
+              }
+              actionLoading={loading}
+              className="py-10"
+            />
           )}
 
           {/* Server-Side Pagination Controls */}

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { FiEdit2 } from "react-icons/fi";
 import TruncatedText from "../common/TruncatedText";
+import EmptyState from "../common/EmptyState";
 
 export default function VaultCard({
   vault = null,
@@ -119,9 +120,12 @@ export default function VaultCard({
             </button>
           ))
         ) : (
-          <span className="text-[#5A6777] text-[0.82rem] py-4 text-center block">
-            No jobs in this vault yet.
-          </span>
+          <EmptyState
+            variant="vault"
+            compact
+            title="No jobs in this vault yet"
+            subtitle="Matching jobs will appear here automatically."
+          />
         )}
 
         {jobs.length > 5 && (

@@ -14,6 +14,7 @@ import AiPromptModal from "../components/dashboard/AiPromptModal";
 import JobDetailDrawer from "../components/jobs/JobDetailDrawer";
 import ScreenshotLightbox from "../components/screenshots/ScreenshotLightbox";
 import ErrorFallback from "../components/common/ErrorFallback";
+import EmptyState from "../components/common/EmptyState";
 import TruncatedText from "../components/common/TruncatedText";
 import {
   DashboardKpiSkeleton,
@@ -652,11 +653,19 @@ export default function Dashboard() {
                     })
                   ) : (
                     <tr>
-                      <td
-                        colSpan={4}
-                        className="p-8 text-center text-[#5A6777] text-[0.84rem]"
-                      >
-                        No jobs added yet.
+                      <td colSpan={4} className="p-0">
+                        <EmptyState
+                          variant="dashboard"
+                          title="No jobs added yet"
+                          subtitle="Upload job screenshots to extract roles automatically, or refresh to reload the latest jobs."
+                          actionLabel="Refresh list"
+                          onAction={() => {
+                            dispatch(fetchDashboardStats());
+                            dispatch(fetchRecentJobs(RECENT_JOBS_LIMIT));
+                          }}
+                          actionLoading={loadingJobs || loadingStats}
+                          className="py-10"
+                        />
                       </td>
                     </tr>
                   )}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -40,6 +40,7 @@ export default function AiPromptModal({ isOpen, onClose }) {
   const [draftExtra, setDraftExtra] = useState(null);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   const savedExtra = ai?.extraInstructions ?? ai?.customPrompt ?? "";
   const extraText = draftExtra !== null ? draftExtra : savedExtra;
@@ -48,6 +49,18 @@ export default function AiPromptModal({ isOpen, onClose }) {
     if (!isOpen) return;
     dispatch(fetchSettings());
   }, [isOpen, dispatch]);
+
+  const handleClose = useCallback(() => {
+    if (savingAi || isClosing) return;
+    setConfirmSaveOpen(false);
+    setIsClosing(true);
+    setTimeout(() => {
+      setIsClosing(false);
+      setDraftExtra(null);
+      setIsFullscreen(false);
+      onClose?.();
+    }, 220);
+  }, [savingAi, isClosing, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,9 +72,7 @@ export default function AiPromptModal({ isOpen, onClose }) {
           setConfirmSaveOpen(false);
           return;
         }
-        setDraftExtra(null);
-        setIsFullscreen(false);
-        onClose?.();
+        handleClose();
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -69,7 +80,7 @@ export default function AiPromptModal({ isOpen, onClose }) {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKey);
     };
-  }, [isOpen, savingAi, confirmSaveOpen, onClose]);
+  }, [isOpen, savingAi, confirmSaveOpen, handleClose]);
 
   const lockedBasePrompt = basePrompt || defaultPrompt || "";
 
@@ -80,14 +91,6 @@ export default function AiPromptModal({ isOpen, onClose }) {
     if (!trimmed) return lockedBasePrompt;
     return `${lockedBasePrompt}\n\nAdditional Instructions:\n${trimmed}`;
   }, [draftExtra, prompt, lockedBasePrompt, extraText]);
-
-  const handleClose = () => {
-    if (savingAi) return;
-    setConfirmSaveOpen(false);
-    setDraftExtra(null);
-    setIsFullscreen(false);
-    onClose?.();
-  };
 
   const handleRequestSave = () => {
     if (savingAi || (loading && !loaded)) return;
@@ -147,8 +150,12 @@ export default function AiPromptModal({ isOpen, onClose }) {
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0A0F14]/55 backdrop-blur-[2px] animate-in fade-in duration-150 transition-[padding] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0A0F14]/55 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isFullscreen ? "p-0" : "p-3 sm:p-5"
+      } ${
+        isClosing
+          ? "jv-modal-scrim-out pointer-events-none"
+          : "jv-modal-scrim-in pointer-events-auto"
       }`}
       onClick={handleClose}
       role="dialog"
@@ -156,11 +163,11 @@ export default function AiPromptModal({ isOpen, onClose }) {
       aria-labelledby="ai-prompt-modal-title"
     >
       <div
-        className={`w-full bg-white border border-[#DCE1E8] border-t-[3px] border-t-[#9C6B12] flex flex-col overflow-hidden transition-[max-width,height,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`w-full bg-white border border-[#DCE1E8] border-t-[3px] border-t-[#9C6B12] flex flex-col overflow-hidden transition-[max-width,height,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity,max-width,height] ${
           isFullscreen
             ? "max-w-[100vw] h-[100dvh] max-h-[100dvh] rounded-none shadow-none"
             : "max-w-[920px] xl:max-w-[980px] max-h-[90vh] rounded-[10px] shadow-[0_20px_50px_rgba(15,23,42,0.28)]"
-        }`}
+        } ${isClosing ? "jv-modal-out" : "jv-modal-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

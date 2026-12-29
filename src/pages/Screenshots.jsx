@@ -6,6 +6,7 @@ import ScreenshotList from "../components/screenshots/ScreenshotList";
 import ScreenshotLightbox from "../components/screenshots/ScreenshotLightbox";
 import UploadProgressPopup from "../components/screenshots/UploadProgressPopup";
 import DeleteScreenshotModal from "../components/screenshots/DeleteScreenshotModal";
+import AiServiceErrorModal from "../components/screenshots/AiServiceErrorModal";
 import JobDetailDrawer from "../components/jobs/JobDetailDrawer";
 import ErrorFallback from "../components/common/ErrorFallback";
 import {
@@ -51,6 +52,8 @@ export default function Screenshots() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [uploadState, setUploadState] = useState(null);
   const [completionState, setCompletionState] = useState(null);
+  const [errorPopup, setErrorPopup] = useState(null);
+  const [autoErrorDismissed, setAutoErrorDismissed] = useState(false);
   const progressTimerRef = useRef(null);
   const dismissTimerRef = useRef(null);
   const completionTimerRef = useRef(null);
@@ -79,6 +82,31 @@ export default function Screenshots() {
   useEffect(() => {
     dispatch(fetchJobs());
   }, [dispatch]);
+
+  // Derive unique AI Service Error popup automatically once when screenshots contain API errors
+  const detectedServiceError = (() => {
+    if (autoErrorDismissed || !Array.isArray(screenshots)) return null;
+    const erroredItems = screenshots.filter(
+      (s) => typeof s?.error === "string" && s.error.trim().length > 0
+    );
+    if (erroredItems.length === 0) return null;
+    const firstRaw = erroredItems[0].error.trim();
+    const isServiceError =
+      /api\s*key|api_key|incorrect api|invalid api|unauthorized|quota|billing/i.test(
+        firstRaw
+      );
+    if (!isServiceError) return null;
+    return {
+      title: "OpenAI service unavailable",
+      subtitle: "Service expired · Screenshots cannot be analyzed right now.",
+      fileName: "",
+      affectedCount: erroredItems.length,
+      rawError: firstRaw,
+      itemId: null,
+    };
+  })();
+
+  const activeErrorPopup = errorPopup || detectedServiceError;
 
   // Active processing count (from backend queue or active screenshot stages)
   const activeStageCount = screenshots.filter(
@@ -386,6 +414,36 @@ export default function Screenshots() {
           dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }))
         }
         onOpenJob={handleOpenJob}
+        onShowError={({ item, readableError, rawError }) =>
+          setErrorPopup({
+            title: readableError || "OpenAI service unavailable",
+            subtitle:
+              "Service expired · Screenshots cannot be analyzed right now.",
+            fileName: item?.originalName || item?.filename || "",
+            affectedCount: 1,
+            rawError,
+            itemId: item?.id || null,
+          })
+        }
+      />
+
+      {/* Unique AI Service Error Popup */}
+      <AiServiceErrorModal
+        isOpen={Boolean(activeErrorPopup)}
+        title={activeErrorPopup?.title}
+        subtitle={activeErrorPopup?.subtitle}
+        fileName={activeErrorPopup?.fileName}
+        affectedCount={activeErrorPopup?.affectedCount || 0}
+        rawError={activeErrorPopup?.rawError}
+        onRetry={
+          activeErrorPopup?.itemId
+            ? () => handleRetryScreenshot(activeErrorPopup.itemId)
+            : undefined
+        }
+        onClose={() => {
+          setErrorPopup(null);
+          setAutoErrorDismissed(true);
+        }}
       />
 
       {/* Delete Confirmation Modal */}
