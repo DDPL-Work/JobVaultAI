@@ -11,6 +11,7 @@ import AiReading from "../pages/AiReading";
 import Integrations from "../pages/Integrations";
 import ActivityLog from "../pages/ActivityLog";
 import Login from "../pages/Login";
+import ProtectedRoute from "../components/auth/ProtectedRoute";
 
 const renderPlaceholder = (title, description) => (
   <div className="flex flex-col gap-5">
@@ -60,9 +61,13 @@ export const router = createBrowserRouter([
     element: <Login initialMode="reset" />,
   },
 
-  // Application Layout
+  // Application Layout (Protected — requires valid JWT session)
   {
-    element: <Layout />,
+    element: (
+      <ProtectedRoute>
+        <Layout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         path: "dashboard",
