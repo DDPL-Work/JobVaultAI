@@ -852,7 +852,7 @@ export default function JobDetailDrawer({
 
             {/* Social Post Modal Trigger Button */}
             {/* <button
-              type="button"
+              type="button"-
               disabled={isSubmitting}
               onClick={handleOpenSocialModal}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 border border-[#E5C98E] bg-[#FAF4E8] hover:bg-[#F5EAD3] text-[#9C6B12] text-[0.82rem] font-semibold px-3.5 py-2 sm:py-1.5 rounded-[6px] transition-colors cursor-pointer select-none disabled:opacity-50 whitespace-nowrap"
