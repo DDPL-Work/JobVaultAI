@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { FiZoomIn, FiZoomOut, FiRotateCcw, FiX, FiDownload } from "react-icons/fi";
 import SafeImage from "../common/SafeImage";
 
@@ -12,8 +13,8 @@ export default function ScreenshotLightbox({
   onDownload,
   downloading = false,
   downloadLabel = "Download",
-  zIndexClass = "z-[70]",
-  toolbarZClass = "z-[72]",
+  zIndexClass = "z-[9990]",
+  toolbarZClass = "z-[9992]",
   imageRoundedClass = "rounded-[6px]",
 }) {
   const [scale, setScale] = useState(1);
@@ -135,7 +136,7 @@ export default function ScreenshotLightbox({
 
   const zoomPercent = Math.round(scale * 100);
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 ${zIndexClass} bg-[#05080C]/92 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 select-none overflow-hidden`}
       onClick={onClose}
@@ -253,6 +254,7 @@ export default function ScreenshotLightbox({
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

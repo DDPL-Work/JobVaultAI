@@ -507,7 +507,7 @@ export default function JobDetailDrawer({
 
   return (
     <div
-      className={`fixed inset-0 z-50 select-none overflow-hidden ${
+      className={`fixed inset-0 z-[1400] select-none overflow-hidden ${
         isClosing ? "pointer-events-none" : "pointer-events-auto"
       }`}
     >
@@ -520,48 +520,6 @@ export default function JobDetailDrawer({
         @keyframes jvDrawerSlideOut {
           0% { transform: translate3d(0, 0, 0); }
           100% { transform: translate3d(100%, 0, 0); }
-        }
-        @keyframes jvScrimFadeIn {
-          0% { opacity: 0; }
-          100% { opacity: 1; }
-        }
-        @keyframes jvScrimFadeOut {
-          0% { opacity: 1; }
-          100% { opacity: 0; }
-        }
-        @keyframes jvModalPopIn {
-          0% {
-            opacity: 0;
-            transform: translate3d(0, 6px, 0) scale(0.97);
-          }
-          100% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
-          }
-        }
-        @keyframes jvModalPopOut {
-          0% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translate3d(0, 4px, 0) scale(0.97);
-          }
-        }
-        .jv-modal-in {
-          animation: jvModalPopIn 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-          will-change: transform, opacity;
-        }
-        .jv-modal-out {
-          animation: jvModalPopOut 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
-          will-change: transform, opacity;
-        }
-        .jv-modal-scrim-in {
-          animation: jvScrimFadeIn 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .jv-modal-scrim-out {
-          animation: jvScrimFadeOut 130ms ease-out forwards;
         }
         .jv-scrim-in {
           animation: jvScrimFadeIn 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -579,9 +537,9 @@ export default function JobDetailDrawer({
         }
       `}</style>
 
-      {/* Backdrop Scrim with GPU animated fade */}
+      {/* Backdrop Scrim with GPU animated fade (no heavy blur over stacked modals) */}
       <div
-        className={`fixed inset-0 bg-[#0A0F14]/50 backdrop-blur-[2px] ${
+        className={`fixed inset-0 bg-[#0A0F14]/45 will-change-[opacity] ${
           isClosing ? "jv-scrim-out" : "jv-scrim-in"
         }`}
         onClick={handleClose}
@@ -589,7 +547,7 @@ export default function JobDetailDrawer({
 
       {/* Slide-over Drawer with GPU animated slide */}
       <aside
-        className={`fixed top-0 right-0 bottom-0 w-full max-w-[820px] bg-white z-50 flex flex-col shadow-[-4px_0_24px_rgba(21,32,44,0.18)] border-l border-[#DCE1E8] ${
+        className={`fixed top-0 right-0 bottom-0 w-full max-w-[820px] bg-white z-50 flex flex-col shadow-[-4px_0_24px_rgba(21,32,44,0.18)] border-l border-[#DCE1E8] transform-gpu ${
           isClosing ? "jv-panel-out" : "jv-panel-in"
         }`}
         role="dialog"
@@ -904,7 +862,7 @@ export default function JobDetailDrawer({
       {socialModalOpen && (
         <div
           style={{ padding: socialModalFullscreen ? "0px" : "16px" }}
-          className={`fixed inset-0 z-[60] bg-[#0A0F14]/55 backdrop-blur-[2px] flex items-center justify-center transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`fixed inset-0 z-[1500] bg-[#0A0F14]/55 backdrop-blur-[2px] flex items-center justify-center transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             socialModalClosing
               ? "jv-modal-scrim-out pointer-events-none"
               : "jv-modal-scrim-in pointer-events-auto"
@@ -1447,8 +1405,8 @@ export default function JobDetailDrawer({
         downloading={isDownloadingTemplate}
         downloadLabel="Download"
         imageRoundedClass="rounded-none"
-        zIndexClass="z-[80]"
-        toolbarZClass="z-[82]"
+        zIndexClass="z-[9990]"
+        toolbarZClass="z-[9992]"
       />
     </div>
   );

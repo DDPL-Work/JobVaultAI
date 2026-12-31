@@ -225,21 +225,61 @@ export default function Screenshots() {
     [dispatch, pageSize]
   );
 
-  // Open confirmation modal before deleting a screenshot
+  // Open confirmation modal before deleting a single screenshot
   const handleRequestDelete = (id) => {
     const target = screenshots.find((s) => s.id === id);
     setDeleteTarget(target || { id });
   };
 
-  // Delete screenshot via live API after confirmation
-  const handleConfirmDelete = async (id) => {
-    if (!id || isDeleting) return;
+  // Open confirmation modal before deleting all pages of a grouped PDF
+  const handleRequestDeleteGroup = (group) => {
+    if (!group || !Array.isArray(group.pages) || group.pages.length === 0) return;
+    setDeleteTarget({
+      isGroup: true,
+      ids: group.pages.map((p) => p.id).filter(Boolean),
+      originalName: `${group.displayName} (${group.pages.length} ${
+        group.pages.length === 1 ? "page" : "pages"
+      })`,
+      count: group.pages.length,
+    });
+  };
+
+  // Delete screenshot (or all pages in a PDF group) via live API after confirmation
+  const handleConfirmDelete = async (targetOrId) => {
+    if (isDeleting) return;
+    const isGroup = Boolean(deleteTarget?.isGroup && Array.isArray(deleteTarget?.ids));
+    const ids = isGroup
+      ? deleteTarget.ids
+      : [typeof targetOrId === "object" ? targetOrId?.id : targetOrId].filter(
+          Boolean
+        );
+    if (ids.length === 0) return;
+
     setIsDeleting(true);
     try {
-      await dispatch(deleteScreenshot(id)).unwrap();
-      setDeleteTarget(null);
-      toast.success("Screenshot removed");
-      if (paginationView.visibleItems.length <= 1 && currentPage > 1) {
+      if (isGroup) {
+        const results = await Promise.allSettled(
+          ids.map((pageId) => dispatch(deleteScreenshot(pageId)).unwrap())
+        );
+        const failedCount = results.filter((r) => r.status === "rejected").length;
+        const successCount = results.length - failedCount;
+        setDeleteTarget(null);
+        if (failedCount === 0) {
+          toast.success(`Removed PDF (${successCount} pages)`);
+        } else if (successCount > 0) {
+          toast.warning(
+            `Removed ${successCount} pages (${failedCount} failed to delete)`
+          );
+        } else {
+          toast.error("Failed to remove PDF pages");
+        }
+      } else {
+        await dispatch(deleteScreenshot(ids[0])).unwrap();
+        setDeleteTarget(null);
+        toast.success("Screenshot removed");
+      }
+
+      if (paginationView.visibleItems.length <= ids.length && currentPage > 1) {
         setCurrentPage((prev) => Math.max(1, prev - 1));
       } else {
         dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }));
@@ -409,6 +449,7 @@ export default function Screenshots() {
         }}
         onZoom={(img) => setZoomImage(img)}
         onDelete={handleRequestDelete}
+        onDeleteGroup={handleRequestDeleteGroup}
         onRetry={handleRetryScreenshot}
         onRefresh={() =>
           dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }))

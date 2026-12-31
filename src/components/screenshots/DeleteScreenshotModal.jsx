@@ -21,6 +21,7 @@ export default function DeleteScreenshotModal({
 
   if (!screenshot || typeof document === "undefined") return null;
 
+  const isGroup = Boolean(screenshot.isGroup);
   const fileName =
     screenshot.originalName || screenshot.filename || "Selected screenshot";
 
@@ -55,8 +56,9 @@ export default function DeleteScreenshotModal({
                 Are you sure?
               </h3>
               <p className="text-[0.8rem] text-[#5A6777] leading-relaxed mt-1 m-0">
-                Do you really want to remove this screenshot? This action cannot
-                be undone.
+                {isGroup
+                  ? `Do you really want to remove all ${screenshot.count || ""} pages of this PDF from the database? This action cannot be undone.`
+                  : "Do you really want to remove this screenshot? This action cannot be undone."}
               </p>
             </div>
           </div>
