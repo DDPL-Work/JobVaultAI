@@ -64,6 +64,14 @@ export const testVaultRule = createAsyncThunk(
           ? null
           : Number(exp_min);
 
+      const cleanTiers = (tiers || []).map((t, index, arr) => ({
+        name: String(t.name || "").trim(),
+        below:
+          index === arr.length - 1 || t.below === "" || t.below === null || t.below === undefined
+            ? null
+            : Number(t.below),
+      }));
+
       const data = await apiClient.post("/api/rules/test/", {
         country: country ?? "",
         work_mode: work_mode ?? "Onsite",
@@ -72,7 +80,7 @@ export const testVaultRule = createAsyncThunk(
           homeCountry,
           remoteVault,
           globalVault,
-          tiers,
+          tiers: cleanTiers,
         },
       });
       return data;
@@ -93,9 +101,7 @@ export const saveSheetColumns = createAsyncThunk(
         enabled: col.required ? true : Boolean(col.enabled),
       }));
 
-      const data = await apiClient.put("/api/settings/columns/", {
-        columns: cleanColumns,
-      });
+      const data = await apiClient.put("/api/settings/columns/", cleanColumns);
       return { columns: cleanColumns, data };
     } catch (err) {
       return rejectWithValue(err.message || "Failed to save sheet columns");

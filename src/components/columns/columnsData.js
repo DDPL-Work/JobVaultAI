@@ -1,13 +1,9 @@
 export const REQUIRABLE_COLUMNS = [
-  "job_id",
   "title",
-  "sector",
   "company",
   "salary",
   "location",
   "experience",
-  "qualification",
-  "other_details",
   "apply_contact",
   "work_mode",
 ];

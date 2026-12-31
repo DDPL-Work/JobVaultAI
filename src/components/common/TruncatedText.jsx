@@ -7,6 +7,7 @@ export default function TruncatedText({
   text,
   children,
   className = "",
+  onMouseEnter,
   ...props
 }) {
   const content = text ?? children;
@@ -15,8 +16,18 @@ export default function TruncatedText({
       ? String(content)
       : undefined;
 
+  const handleMouseEnter = (e) => {
+    const el = e.currentTarget;
+    if (titleText && el.scrollWidth > el.clientWidth + 1) {
+      el.setAttribute("title", titleText);
+    } else {
+      el.removeAttribute("title");
+    }
+    onMouseEnter?.(e);
+  };
+
   return (
-    <Tag title={titleText} className={className} {...props}>
+    <Tag onMouseEnter={handleMouseEnter} className={className} {...props}>
       {content}
     </Tag>
   );
