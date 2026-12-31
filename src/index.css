@@ -678,4 +678,63 @@ html.dark .jv-range-input::-moz-range-thumb {
   will-change: transform, opacity;
 }
 
+/* Global Modal & Scrim Animations (always available before any modal mounts) */
+@keyframes jvScrimFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes jvScrimFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes jvModalPopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes jvModalPopOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.97);
+  }
+}
+
+.jv-modal-in {
+  animation: jvModalPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.jv-modal-out {
+  animation: jvModalPopOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.jv-modal-scrim-in {
+  animation: jvScrimFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.jv-modal-scrim-out {
+  animation: jvScrimFadeOut 150ms ease-out forwards;
+}
+
 
