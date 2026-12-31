@@ -3,6 +3,7 @@ import { FiRefreshCw } from "react-icons/fi";
 import { SOURCE_COLORS, getJobVaults } from "./jobsData";
 import { JobSheetTableSkeleton } from "../common/LoadingSkeletons";
 import ConfidenceMeter from "../common/ConfidenceMeter";
+import TruncatedText from "../common/TruncatedText";
 
 export default function JobSheetTable({
   jobs = [],
@@ -298,13 +299,17 @@ export default function JobSheetTable({
                 </td>
 
                 {/* Title / Company */}
-                <td className="py-2.5 px-3 min-w-[200px]">
-                  <b className="block font-semibold text-[0.85rem] text-[#15202C] leading-snug">
-                    {job.title || "—"}
-                  </b>
-                  <span className="block text-[0.78rem] text-[#5A6777] mt-0.5">
-                    {job.company || "—"}
-                  </span>
+                <td className="py-2.5 px-3 min-w-[210px] max-w-[260px]">
+                  <TruncatedText
+                    as="b"
+                    text={job.title || "—"}
+                    className="block font-semibold text-[0.85rem] text-[#15202C] leading-snug truncate"
+                  />
+                  <TruncatedText
+                    as="span"
+                    text={job.company || "—"}
+                    className="block text-[0.78rem] text-[#5A6777] mt-0.5 truncate"
+                  />
                 </td>
 
                 {/* Location */}

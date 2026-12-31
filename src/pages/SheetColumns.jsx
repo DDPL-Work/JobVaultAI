@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import { FiInfo } from "react-icons/fi";
 import ColumnRow from "../components/columns/ColumnRow";
+import ColumnToggleInfoModal from "../components/columns/ColumnToggleInfoModal";
 import ErrorFallback from "../components/common/ErrorFallback";
 import { SheetColumnsSkeleton } from "../components/common/LoadingSkeletons";
 import { fetchSettings, saveSheetColumns } from "../apis/thunks/settingsThunks";
@@ -17,6 +19,7 @@ export default function SheetColumns() {
   } = useSelector((state) => state.settings);
 
   const [columns, setColumns] = useState([]);
+  const [infoModalType, setInfoModalType] = useState(null);
 
   // Fetch live columns from GET /api/settings/
   useEffect(() => {
@@ -146,9 +149,33 @@ export default function SheetColumns() {
           <div className="grid grid-cols-[30px_minmax(0,1fr)_70px] sm:grid-cols-[30px_minmax(0,1fr)_110px_100px_70px] gap-2.5 items-center pb-2 text-[0.7rem] uppercase tracking-[0.08em] text-[#5A6777] font-semibold border-b border-[#DCE1E8] select-none">
             <span></span>
             <span>Column name</span>
-            <span className="hidden sm:inline">Required</span>
-            <span className="hidden sm:inline">Order</span>
-            <span>Include</span>
+            <button
+              type="button"
+              onClick={() => setInfoModalType("required")}
+              title="Click to see how Required works"
+              className="hidden sm:inline-flex items-center gap-1 uppercase tracking-[0.08em] text-[#5A6777] hover:text-[#9C6B12] transition-colors cursor-pointer w-fit"
+            >
+              <span>Required</span>
+              <FiInfo className="w-3.5 h-3.5 text-[#9C6B12] shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModalType("order")}
+              title="Click to see how Order works"
+              className="hidden sm:inline-flex items-center gap-1 uppercase tracking-[0.08em] text-[#5A6777] hover:text-[#9C6B12] transition-colors cursor-pointer w-fit"
+            >
+              <span>Order</span>
+              <FiInfo className="w-3.5 h-3.5 text-[#9C6B12] shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoModalType("include")}
+              title="Click to see how Include works"
+              className="inline-flex items-center gap-1 uppercase tracking-[0.08em] text-[#5A6777] hover:text-[#9C6B12] transition-colors cursor-pointer w-fit"
+            >
+              <span>Include</span>
+              <FiInfo className="w-3.5 h-3.5 text-[#9C6B12] shrink-0" />
+            </button>
           </div>
 
           {/* Column Rows */}
@@ -179,6 +206,12 @@ export default function SheetColumns() {
           </div>
         </div>
       )}
+
+      {/* Smooth Toggle Info Modal (Required / Include) */}
+      <ColumnToggleInfoModal
+        infoType={infoModalType}
+        onClose={() => setInfoModalType(null)}
+      />
     </div>
   );
 }
