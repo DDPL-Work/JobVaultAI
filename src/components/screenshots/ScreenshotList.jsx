@@ -185,6 +185,30 @@ export default function ScreenshotList({
 
   const groupedEntries = useMemo(() => groupScreenshotsList(items), [items]);
 
+  // Paginate cleanly by grouped rows so 10 rows = 10 items (1 PDF = 1 row)
+  const totalGrouped = groupedEntries.length;
+  const effectivePageSize = Math.max(1, Number(pageSize) || 10);
+  const totalPages = Math.max(1, Math.ceil(totalGrouped / effectivePageSize));
+  const safePage = Math.min(totalPages, Math.max(1, Number(currentPage) || 1));
+  const startIdx = (safePage - 1) * effectivePageSize;
+  const visibleEntries = useMemo(
+    () => groupedEntries.slice(startIdx, startIdx + effectivePageSize),
+    [groupedEntries, startIdx, effectivePageSize]
+  );
+
+  const effectivePagination = useMemo(
+    () => ({
+      total: totalGrouped,
+      page: safePage,
+      page_size: effectivePageSize,
+      totalPages,
+      total_pages: totalPages,
+      hasNext: safePage < totalPages,
+      hasPrev: safePage > 1,
+    }),
+    [totalGrouped, safePage, effectivePageSize, totalPages]
+  );
+
   const activeGroup = useMemo(() => {
     if (!activeGroupKey) return null;
     return (
@@ -222,8 +246,8 @@ export default function ScreenshotList({
               onRetry={onRefresh}
             />
           </div>
-        ) : groupedEntries.length > 0 ? (
-          groupedEntries.map((entry) =>
+        ) : visibleEntries.length > 0 ? (
+          visibleEntries.map((entry) =>
             entry.type === "pdf-group" ? (
               <PdfGroupRow
                 key={entry.key}
@@ -255,17 +279,17 @@ export default function ScreenshotList({
         )}
       </div>
 
-      {/* Server-Side Pagination Controls */}
-      {pagination && (
+      {/* Grouped Row Pagination Controls (Exact 10 rows per page) */}
+      {(totalGrouped > 0 || pagination) && (
         <PaginationControls
-          totalItems={pagination.total}
-          currentPage={pagination.page ?? currentPage}
-          pageSize={pageSize}
-          totalPages={pagination.totalPages ?? pagination.total_pages}
-          hasNext={pagination.hasNext ?? pagination.has_next}
-          hasPrev={pagination.hasPrev ?? pagination.has_prev}
+          totalItems={effectivePagination.total}
+          currentPage={effectivePagination.page}
+          pageSize={effectivePageSize}
+          totalPages={effectivePagination.totalPages}
+          hasNext={effectivePagination.hasNext}
+          hasPrev={effectivePagination.hasPrev}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
-          itemLabel="screenshots"
+          itemLabel="items"
           loading={loading}
           onPageChange={onPageChange}
           onPageSizeChange={onPageSizeChange}

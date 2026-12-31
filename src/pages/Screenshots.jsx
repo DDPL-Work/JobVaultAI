@@ -27,18 +27,13 @@ import {
 } from "../apis/thunks/jobsThunks";
 import { fetchDashboardStats } from "../apis/thunks/dashboardThunks";
 import { localUpdateJobStatus } from "../apis/slices/jobsSlice";
-import {
-  DEFAULT_PAGE_SIZE,
-  getEffectivePaginationView,
-  getRequestServerPage,
-} from "../utils/pagination";
+import { DEFAULT_PAGE_SIZE } from "../utils/pagination";
 
 export default function Screenshots() {
   const dispatch = useDispatch();
   const {
     items: screenshots,
     queue,
-    pagination,
     loading,
     error,
   } = useSelector((state) => state.screenshots);
@@ -66,18 +61,10 @@ export default function Screenshots() {
     };
   }, []);
 
-  const serverPage = getRequestServerPage(currentPage, pageSize, pagination);
-  const paginationView = getEffectivePaginationView(
-    screenshots,
-    pagination,
-    currentPage,
-    pageSize
-  );
-
-  // Load live screenshots for current page + jobs on mount
+  // Load all screenshots so PDF groups stay intact across clean pagination
   useEffect(() => {
-    dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }));
-  }, [dispatch, serverPage, pageSize]);
+    dispatch(fetchScreenshots({ all: true }));
+  }, [dispatch]);
 
   useEffect(() => {
     dispatch(fetchJobs());
@@ -126,12 +113,12 @@ export default function Screenshots() {
   useEffect(() => {
     if (runningCount === 0) return;
     const timer = setInterval(() => {
-      dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }));
+      dispatch(fetchScreenshots({ all: true }));
       dispatch(fetchDashboardStats());
       dispatch(fetchJobs());
     }, 3000);
     return () => clearInterval(timer);
-  }, [runningCount, serverPage, pageSize, dispatch]);
+  }, [runningCount, dispatch]);
 
   // Upload files (images / multi-page PDFs / multi-part combine) directly to live API
   const handleFilesSelected = useCallback(
@@ -194,7 +181,7 @@ export default function Screenshots() {
           prev ? { ...prev, progress: 100, status: "done" } : null
         );
         setCurrentPage(1);
-        await dispatch(fetchScreenshots({ page: 1, page_size: pageSize }));
+        await dispatch(fetchScreenshots({ all: true }));
         dispatch(fetchJobs());
         dispatch(fetchReviewJobs());
         dispatch(fetchDashboardStats());
@@ -222,7 +209,7 @@ export default function Screenshots() {
         toast.error(msg);
       }
     },
-    [dispatch, pageSize]
+    [dispatch]
   );
 
   // Open confirmation modal before deleting a single screenshot
@@ -279,11 +266,7 @@ export default function Screenshots() {
         toast.success("Screenshot removed");
       }
 
-      if (paginationView.visibleItems.length <= ids.length && currentPage > 1) {
-        setCurrentPage((prev) => Math.max(1, prev - 1));
-      } else {
-        dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }));
-      }
+      dispatch(fetchScreenshots({ all: true }));
       dispatch(fetchDashboardStats());
       dispatch(fetchJobs());
       dispatch(fetchReviewJobs());
@@ -302,7 +285,7 @@ export default function Screenshots() {
     try {
       await dispatch(retryScreenshot(id)).unwrap();
       toast.info("Screenshot re-queued for AI reading");
-      dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }));
+      dispatch(fetchScreenshots({ all: true }));
     } catch (err) {
       const msg =
         (typeof err === "string" ? err : err?.message) ||
@@ -366,7 +349,7 @@ export default function Screenshots() {
         (typeof err === "string" ? err : err?.message) ||
           "Failed to update job status"
       );
-      dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }));
+      dispatch(fetchScreenshots({ all: true }));
       throw err;
     }
   };
@@ -426,21 +409,18 @@ export default function Screenshots() {
           compact
           title="Live sync interrupted"
           message={error}
-          onRetry={() =>
-            dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }))
-          }
+          onRetry={() => dispatch(fetchScreenshots({ all: true }))}
           retrying={loading}
         />
       )}
 
       {/* Recent Screenshots List */}
       <ScreenshotList
-        items={paginationView.visibleItems}
+        items={screenshots}
         loading={loading}
         error={error}
         queueInfo={queueInfo}
-        pagination={paginationView}
-        currentPage={paginationView.page}
+        currentPage={currentPage}
         pageSize={pageSize}
         onPageChange={setCurrentPage}
         onPageSizeChange={(size) => {
@@ -451,9 +431,7 @@ export default function Screenshots() {
         onDelete={handleRequestDelete}
         onDeleteGroup={handleRequestDeleteGroup}
         onRetry={handleRetryScreenshot}
-        onRefresh={() =>
-          dispatch(fetchScreenshots({ page: serverPage, page_size: pageSize }))
-        }
+        onRefresh={() => dispatch(fetchScreenshots({ all: true }))}
         onOpenJob={handleOpenJob}
         onShowError={({ item, readableError, rawError }) =>
           setErrorPopup({
